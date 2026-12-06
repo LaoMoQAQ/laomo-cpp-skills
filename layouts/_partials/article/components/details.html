@@ -1,0 +1,106 @@
+{{/*
+  覆盖主题的 article/components/details.html
+  ===========================================================================
+  相对主题原版改了两处：
+
+  1. 阅读时长
+     主题用的是 .ReadingTime（Hugo 内置），公式是 ceil(WordCount / 212)。
+     212 是英文阅读速度，而 WordCount 靠空格分词，对中文完全失效：
+       本站 csp-bancs.md 正文实际 229 个汉字 + 82 个英文词（约 1~2 分钟），
+       却被算成 WordCount=2610、ReadingTime=13 分钟——因为代码块里的
+       每个 int / main / return 都被当成一个英文单词。
+     改用自定义的 helper/reading-time.html 按汉字数计算。
+
+  2. 发布时间
+     原版是：
+         {{ $Page.Date | time.Format $Page.Site.Params.dateFormat.published }}
+     time.Format 会应用语言本地化，zh-CN 下输出「2026年10月16日」。
+     现在要求用英美格式，所以改用 .Date.Format 并写死英文布局字符串：
+         {{ $Page.Date.Format "January 2, 2006" }}   ->  October 16, 2026
+
+     ★ 注意这里只能用 .Date.Format，不能用 .Date | time.Format。
+       对比实测（同一日期）：
+         .Date.Format "January 2, 2006"   ->  October 16, 2026   ✓
+         .Date | time.Format "Jan 2, 2006" ->  10月 16, 2026      ✗
+       后者会把月份名按中文本地化替换掉。
+
+     顺带说明：日期显示成英文**不影响** <html lang="zh-CN"> 和 SEO，
+     读者看到的只是这一处元信息。
+*/}}
+
+{{- $IsList := .IsList -}}
+{{- $Page := .Page -}}
+<div class="article-details">
+    {{ if $Page.Params.categories }}
+    <header class="article-category">
+        {{ range ($Page.GetTerms "categories") }}
+            {{ $color := partial "helper/color-from-str" .LinkTitle }}
+            {{ $BackgroundColor := default $color.BackgroundColor .Params.style.background }}
+            {{ $TextColor := default $color.TextColor .Params.style.color }}
+            <a href="{{ .RelPermalink }}" style="background-color: {{ $BackgroundColor | safeCSS }}; color: {{ $TextColor | safeCSS }};">
+                {{ .LinkTitle }}
+            </a>
+        {{ end }}
+    </header>
+    {{ end }}
+
+    <div class="article-title-wrapper">
+        <h2 class="article-title">
+            <a href="{{ $Page.RelPermalink }}">
+                {{- $Page.Title -}}
+            </a>
+        </h2>
+    
+        {{ with $Page.Params.description }}
+        <h3 class="article-subtitle">
+            {{ . }}
+        </h3>
+        {{ end }}
+    </div>
+
+    {{ $showReadingTime := $Page.Params.readingTime | default ($Page.Site.Params.article.readingTime) }}
+    {{ $showDate := not $Page.Date.IsZero }}
+    {{ $showTime := or $showDate $showReadingTime }}
+    {{ $showTranslations := $Page.IsTranslated }}
+    {{ $showTags := and $Page.Site.Params.Article.List.ShowTags ($Page.GetTerms "tags") $IsList }}
+    
+    {{ if or $showTime $showTranslations $showTags }}
+    <footer class="article-meta">
+        {{ if $showTime }}
+            <div class="inline-meta">
+                {{ if $showDate }}
+                    {{ partial "helper/icon" "date" }}
+                    <time class="article-time--published" datetime='{{ $Page.Date.Format "2006-01-02T15:04:05Z07:00" }}'>
+                        {{- $Page.Date.Format "January 2, 2006" -}}
+                    </time>
+                {{ end }}
+
+                {{ if $showReadingTime }}
+                    {{ partial "helper/icon" "clock" }}
+                    <time class="article-time--reading">
+                        {{ T "article.readingTime" (partial "helper/reading-time.html" $Page) }}
+                    </time>
+                {{ end }}
+            </div>
+        {{ end }}
+
+        {{ if $showTranslations }}
+            <div class="inline-meta">
+                {{ partial "helper/icon" "language" }}
+                {{ range $Page.Translations }}
+                    <a href="{{ .RelPermalink }}" class="link">{{ .Language.Label }}</a>
+                {{ end }}
+            </div>
+        {{ end }}
+
+        {{ if $showTags }}
+            <div class="article-tags inline-meta">
+                {{ partial "helper/icon" "tag" }}
+                {{ range ($Page.GetTerms "tags") }}
+                    <a href="{{ .RelPermalink }}" class="link">{{ .LinkTitle }}</a>
+                {{ end }}
+            </div>
+        {{ end }}
+    </footer>
+    {{ end }}
+</div>

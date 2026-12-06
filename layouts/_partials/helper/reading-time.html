@@ -1,0 +1,58 @@
+{{/*
+  阅读时长帮手
+  ===========================================================================
+  【为什么不能用 Hugo 内置的 .ReadingTime】
+  Hugo 的算法是：
+      ReadingTime = ceil(WordCount / 212)
+  212 是**英文**阅读速度（约 200 wpm），而 WordCount 靠空格分词。
+
+  中文没有空格，于是有两个叠加的偏差：
+    1. 一段连续中文被算成 1 个词
+    2. 代码块里的 int / main / return 每个都被当成一个词
+
+  实测本站 csp-bancs.md：
+    正文实际        229 个汉字 + 64 个英文词  ≈ 1 分钟
+    Hugo 的 WordCount   2610（绝大多数是代码）
+    Hugo 的 ReadingTime 13 分钟
+
+  差了十几倍。这是 .ReadingTime 的直接问题，不是显示层的问题，
+  所以只能在模板里自己算。
+
+  【算法】
+    有效字数 = 汉字数 + 非汉字词数 × 1.6
+  为什么要乘以 1.6：中文信息密度高，1 个汉字的信息量大致相当于
+  1.6 个英文单词。这样中英混排的文章用同一个速率（300 字/分钟）计算，
+  结果才合理。
+
+    分钟数 = ceil(有效字数 / 300)
+
+  300 是偏保守的中文阅读速度（含看代码、想公式的时间）。
+  代码块内容不参与统计——读者看代码的时间和文字不同，且代码往往
+  是"跳着看"的，算进去反而失真。
+
+  用法：
+      {{ partial "helper/reading-time.html" . }}
+  返回整数分钟数。
+*/}}
+
+{{- $page := . -}}
+
+{{- /* 去掉代码块和行内代码，只留正文文字 */ -}}
+{{- $text := replaceRE `(?s)<pre.*?</pre>` "" $page.Content -}}
+{{- $text = replaceRE `(?s)<code.*?</code>` "" $text | plainify -}}
+
+{{- /* 汉字（含中文标点不计）：\p{Han} 覆盖中日韩统一表意文字 */ -}}
+{{- $hanCount := len (findRE `\p{Han}` $text) -}}
+
+{{- /* 非汉字部分按空格分词，得到英文单词数 */ -}}
+{{- $rest := replaceRE `\p{Han}` " " $text -}}
+{{- $wordCount := countwords $rest -}}
+
+{{- /* 有效字数：汉字 + 英文词 × 1.6 */ -}}
+{{- $effective := add $hanCount (int (math.Floor (mul $wordCount 1.6))) -}}
+
+{{- /* 分钟数，至少 1 分钟 */ -}}
+{{- $minutes := int (math.Ceil (div (float $effective) 300)) -}}
+{{- if lt $minutes 1 }}{{ $minutes = 1 }}{{ end -}}
+
+{{- return $minutes -}}

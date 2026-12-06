@@ -876,6 +876,136 @@ WARN  Raw HTML omitted while rendering "content/about.md"
 
 ---
 
+## 3.9 阅读时长：为什么不能用 `.ReadingTime`
+
+Hugo 内置的阅读时长算法是：
+
+```
+ReadingTime = ceil(WordCount / 212)
+```
+
+**212 是英文阅读速度**（约 200 wpm），而 `WordCount` 靠**空格**分词。这两点叠加，对中文文章完全失效。
+
+实测本站 `csp-bancs.md`：
+
+| 指标 | 数值 |
+| --- | --- |
+| 正文真实内容 | 229 个汉字 + 82 个英文词 |
+| 合理阅读时长 | 约 1~2 分钟 |
+| Hugo 的 `WordCount` | **2610** |
+| Hugo 的 `ReadingTime` | **13 分钟** |
+
+差了 6~13 倍。原因是双层偏差：
+
+1. **中文没有空格**——一整段连续中文被算成 1 个词
+2. **代码块也被计数**——`int`、`main`、`return`、`vector` 每个都被当成一个英文单词
+
+第一点可以用一个最小实验验证：写一段 90 个汉字、没有空格的文字，
+
+```
+W:1  RT:1
+```
+
+`WordCount` 是 **1**。
+
+第二点才是本站的主因：12990 字符的文章里，代码占了绝大部分，但正文只有 457 字。
+
+> 注意这是 `.ReadingTime` 这个**数据本身**的问题，不是显示层能修的。所以只能在模板里自己算。
+
+### 自定义算法
+
+`layouts/_partials/helper/reading-time.html`：
+
+```go-html-template
+{{- /* 去掉代码块和行内代码，只留正文文字 */ -}}
+{{- $text := replaceRE `(?s)<pre.*?</pre>` "" $page.Content -}}
+{{- $text = replaceRE `(?s)<code.*?</code>` "" $text | plainify -}}
+
+{{- /* 汉字数 */ -}}
+{{- $hanCount := len (findRE `\p{Han}` $text) -}}
+
+{{- /* 非汉字部分按空格分词 */ -}}
+{{- $wordCount := countwords (replaceRE `\p{Han}` " " $text) -}}
+
+{{- /* 有效字数 = 汉字 + 英文词 × 1.6 */ -}}
+{{- $effective := add $hanCount (int (math.Floor (mul $wordCount 1.6))) -}}
+
+{{- /* 分钟数 = ceil(有效字数 / 300)，至少 1 分钟 */ -}}
+{{- $minutes := int (math.Ceil (div (float $effective) 300)) -}}
+```
+
+两个关键系数：
+
+| 系数 | 取值 | 理由 |
+| --- | --- | --- |
+| 中英换算 | 英文词 × **1.6** | 中文信息密度高，1 个汉字 ≈ 1.6 个英文单词 |
+| 阅读速度 | **300 字/分钟** | 偏保守的中文速度，含看代码、想公式的时间 |
+
+代码块**不参与统计**——读者看代码往往是跳着看，算进去反而失真。
+
+实测本站文章：`229 + 82×1.6 = 360` → `ceil(360/300) = 2` 分钟。
+
+### 科学计数函数要确认版本支持
+
+用到的 `math.Floor` / `math.Ceil` / `math.Round` 需要 Hugo 0.154+。当前 0.168.0 正常。更早版本可以用 `int` 截断代替。
+
+### 怎么接入
+
+覆盖 `layouts/_partials/article/components/details.html`，把
+
+```go-html-template
+{{ T "article.readingTime" $Page.ReadingTime }}
+```
+
+改成
+
+```go-html-template
+{{ T "article.readingTime" (partial "helper/reading-time.html" $Page) }}
+```
+
+`readingTime: false` 的页面（如 `/about/`）仍然会跳过这一块，因为该判断在更外层。
+
+---
+
+## 3.10 日期格式：英文显示与本地化陷阱
+
+需求：日期用英美格式（`October 16, 2026`），但站点语言仍是中文。
+
+Hugo 有两套日期格式化方式，**行为完全不同**：
+
+| 写法 | 是否本地化 | zh-CN 下输出 |
+| --- | --- | --- |
+| `.Date \| time.Format "Jan 2, 2006"` | **会** | `10月 16, 2026` ❌ |
+| `.Date.Format "Jan 2, 2006"` | **不会** | `Oct 16, 2026` ✓ |
+
+**关键**：`time.Format` 会把月份名按当前语言替换掉，`.Date.Format` 才是纯粹的 Go 时间布局。
+
+所以想输出英文日期，必须用 **`.Date.Format`**：
+
+```go-html-template
+<time datetime='{{ $Page.Date.Format "2006-01-02T15:04:05Z07:00" }}'>
+    {{- $Page.Date.Format "January 2, 2006" -}}
+</time>
+```
+
+要改的模板有两处（第三处可选）：
+
+| 文件 | 位置 |
+| --- | --- |
+| `layouts/_partials/article/components/details.html` | 文章页头部、首页卡片 |
+| `layouts/_partials/article-list/compact.html` | 分类页 / 标签页列表 |
+| `hugo.toml` 的 `dateFormat.published` | 仍可保留，但不再被这两个模板使用 |
+
+**不影响的东西**：
+
+- `<html lang="zh-CN">` 不变（由 `locale` 决定）
+- 阅读时长文案「阅读时长: N 分钟」不变
+- 「暗色模式」「切换菜单」等界面文案不变
+
+只是这一处元信息的呈现语言变了，SEO 和可访问性都不受影响。
+
+---
+
 # 第四部分：排查手册
 
 ## 构建失败
