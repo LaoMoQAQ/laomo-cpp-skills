@@ -1,34 +1,47 @@
 {{/*
   阅读时长帮手
   ===========================================================================
-  【为什么不能用 Hugo 内置的 .ReadingTime】
-  Hugo 的算法是：
-      ReadingTime = ceil(WordCount / 212)
-  212 是**英文**阅读速度（约 200 wpm），而 WordCount 靠空格分词。
+  【为什么不用 Hugo 内置的 .ReadingTime】
+  Hugo 的公式是 ceil(WordCount / 212)：
+    · 212 是英文阅读速度
+    · WordCount 靠空格分词，中文整段被算成 1 个词
 
-  中文没有空格，于是有两个叠加的偏差：
-    1. 一段连续中文被算成 1 个词
-    2. 代码块里的 int / main / return 每个都被当成一个词
+  两个方向都会出错：
+    纯中文文章   -> 被严重低估
+    代码多的文章 -> 被严重高估（int/main/return 每个都算一个词）
 
-  实测本站 csp-bancs.md：
-    正文实际        229 个汉字 + 64 个英文词  ≈ 1 分钟
-    Hugo 的 WordCount   2610（绝大多数是代码）
-    Hugo 的 ReadingTime 13 分钟
+  本站 csp-bancs.md 实测：
+    文字部分  229 个汉字 + 82 个英文词
+    代码部分  405 行非空代码（446 行含空行）
+    Hugo 结果 WordCount=2610、13 分钟
 
-  差了十几倍。这是 .ReadingTime 的直接问题，不是显示层的问题，
-  所以只能在模板里自己算。
+  【本算法的思路：文字和代码分开计时，再加起来】
+  技术文章里，读者花在代码上的时间往往比文字还多，
+  所以代码**必须计入**，而且要用单独的速度。
 
-  【算法】
-    有效字数 = 汉字数 + 非汉字词数 × 1.6
-  为什么要乘以 1.6：中文信息密度高，1 个汉字的信息量大致相当于
-  1.6 个英文单词。这样中英混排的文章用同一个速率（300 字/分钟）计算，
-  结果才合理。
+    文字时长 = 汉字数 + 英文词 × 1.6      ÷ 300 字/分钟
+    代码时长 = 代码字符数                  ÷ 1000 字符/分钟
 
-    分钟数 = ceil(有效字数 / 300)
+  为什么代码用「字符数」而不是「行数」：
+    Hugo 的 plainify 会吃掉 <pre> 里的换行，模板里数不出行数。
+    字符数是稳定的，再用实测的平均行长换算即可。
 
-  300 是偏保守的中文阅读速度（含看代码、想公式的时间）。
-  代码块内容不参与统计——读者看代码的时间和文字不同，且代码往往
-  是"跳着看"的，算进去反而失真。
+  速度取值依据：
+    · 中文 300 字/分钟：偏保守（普通阅读 400~500，技术文打折扣）
+    · 代码 1000 字符/分钟：约等于每分钟读 40 行中等长度代码。
+      这是「理解型阅读」速度，不是扫视。
+
+  【坑：行号列会被重复统计】
+  Stack 主题开了 lineNos，每个代码块渲染成两个 <pre>：
+    <td class=lntd><pre class=chroma><code><span class=lnt>1</span>...   ← 行号
+    <td class=lntd><pre class=chroma><code class=language-cpp>...          ← 代码
+  直接遍历所有 <pre> 会把行号也数进去，实测虚高 10.4%。
+  所以要跳过含 class=lnt 的那一半。
+
+  实测 csp-bancs.md：
+    文字  229 + 82×1.6 = 360        -> 1.2 分钟
+    代码  10548 字符（已排除行号）   -> 10.5 分钟
+    合计  11.7 -> 12 分钟
 
   用法：
       {{ partial "helper/reading-time.html" . }}
@@ -37,22 +50,32 @@
 
 {{- $page := . -}}
 
-{{- /* 去掉代码块和行内代码，只留正文文字 */ -}}
+{{- /* ========== 1. 文字部分 ========== */ -}}
+{{- /* 去掉代码块和行内代码，只留说明文字 */ -}}
 {{- $text := replaceRE `(?s)<pre.*?</pre>` "" $page.Content -}}
 {{- $text = replaceRE `(?s)<code.*?</code>` "" $text | plainify -}}
 
-{{- /* 汉字（含中文标点不计）：\p{Han} 覆盖中日韩统一表意文字 */ -}}
 {{- $hanCount := len (findRE `\p{Han}` $text) -}}
+{{- $wordCount := countwords (replaceRE `\p{Han}` " " $text) -}}
 
-{{- /* 非汉字部分按空格分词，得到英文单词数 */ -}}
-{{- $rest := replaceRE `\p{Han}` " " $text -}}
-{{- $wordCount := countwords $rest -}}
+{{- /* 汉字 + 英文词×1.6 = 有效字数 */ -}}
+{{- $textChars := add $hanCount (int (math.Floor (mul $wordCount 1.6))) -}}
 
-{{- /* 有效字数：汉字 + 英文词 × 1.6 */ -}}
-{{- $effective := add $hanCount (int (math.Floor (mul $wordCount 1.6))) -}}
+{{- /* ========== 2. 代码部分 ========== */ -}}
+{{- /* 跳过行号列（含 class=lnt 的那一半 <pre>），只统计真正的代码 */ -}}
+{{- $codeChars := 0 -}}
+{{- range $pres := findRE `(?s)<pre.*?</pre>` $page.Content -}}
+    {{- if not (findRE `lnt` $pres 1) -}}
+        {{- $codeChars = add $codeChars (len ($pres | plainify)) -}}
+    {{- end -}}
+{{- end -}}
 
-{{- /* 分钟数，至少 1 分钟 */ -}}
-{{- $minutes := int (math.Ceil (div (float $effective) 300)) -}}
+{{- /* ========== 3. 合计 ========== */ -}}
+{{- $textMinutes := div (float $textChars) 300 -}}
+{{- $codeMinutes := div (float $codeChars) 1000 -}}
+{{- $total := add $textMinutes $codeMinutes -}}
+
+{{- $minutes := int (math.Ceil $total) -}}
 {{- if lt $minutes 1 }}{{ $minutes = 1 }}{{ end -}}
 
 {{- return $minutes -}}
