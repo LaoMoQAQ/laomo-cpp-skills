@@ -483,3 +483,102 @@
     }
 }
 
+/* ==========================================================================
+   9. 正文内联 SVG 示意图
+   --------------------------------------------------------------------------
+   文章里直接写 <svg> 画树形图，不依赖任何外部图片/CDN。
+
+   为什么用内联 SVG 而不是 <img src="*.svg">：
+     <img> 引入的 SVG 是独立文档，CSS 变量传不进去，
+     暗色模式下线条和文字会是黑的，看不清。
+     内联 SVG 能直接继承当前文本颜色和自定义属性，亮暗模式自动适配。
+
+   配色通过 currentColor（跟随正文色）和 --card-separator-color 实现，
+   所以只要主题切了 data-scheme，图会自动跟着变。
+   ========================================================================== */
+.article-content {
+    .dfs-figure {
+        display: block;
+        width: 100%;
+        /* 不要拉满整行：示意图本身元素不多，拉满会把节点放得过大，
+           和正文字号不成比例。限制一个上限，居中显示。 */
+        max-width: 460px;
+        height: auto;
+        margin: 1.8em auto;
+    }
+
+    /* 需要横向铺开图（比如序列图）时，加 wide 类 */
+    .dfs-figure.wide {
+        max-width: 100%;
+    }
+
+    /* 连线：淡一点的边线色 */
+    .dfs-figure .fig-edge line {
+        stroke: var(--card-text-color-tertiary);
+        stroke-width: 1.6;
+        stroke-linecap: round;
+    }
+
+    /* 节点圆：描边跟随正文色，填充用卡片底色形成镂空感 */
+    .dfs-figure .fig-node circle {
+        fill: var(--card-background);
+        stroke: var(--card-text-color-main);
+        stroke-width: 1.6;
+    }
+
+    .dfs-figure .fig-label text {
+        fill: var(--card-text-color-main);
+        /* 图上文字用无衬线体，比等宽字体在小尺寸下更清晰 */
+        font-size: 16px;
+        font-family: var(--base-font-family);
+        font-weight: 600;
+        text-anchor: middle;
+        dominant-baseline: middle;
+    }
+
+    /* 图注 / 说明文字 */
+    .dfs-figure .fig-note text {
+        fill: var(--card-text-color-secondary);
+        font-size: 12.5px;
+        font-family: var(--base-font-family);
+        text-anchor: middle;
+        dominant-baseline: middle;
+    }
+
+    /* 图注放在 SVG 外面，字号跟随正文缩放，不会因为图被缩小而变小。
+       SVG 自带 1.8em 下边距，这里用负 margin 把它抵掉，
+       让图注紧贴在图下方。 */
+    .fig-caption {
+        margin: -1.5em auto 1.6em !important;
+        max-width: 460px;
+        text-align: center;
+        font-size: 0.86em !important;
+        line-height: 1.6;
+        color: var(--card-text-color-tertiary);
+    }
+
+    /* 宽图后面的图注也跟着放宽 */
+    .dfs-figure.wide + .fig-caption {
+        max-width: 100%;
+    }
+
+    /* 序列格子 */
+    .dfs-figure .fig-seq rect {
+        fill: transparent;
+        stroke: var(--card-text-color-tertiary);
+        stroke-width: 1.2;
+    }
+
+    /* 小屏时图稍微收一点，避免拥挤 */
+    @media (max-width: 640px) {
+        .dfs-figure .fig-label text {
+            font-size: 17px;
+        }
+
+        .dfs-figure .fig-note text {
+            font-size: 14px;
+        }
+    }
+}
+
+
