@@ -699,6 +699,145 @@ bash bin/update-prebuilt.sh
 | 日期显示 `October 16, 2026` | `languageCode` 已弃用；缺 `[languages]` 块 | 改用 `locale` + 声明 `zh` |
 | 复制按钮手机点不到 | 主题只在 `:hover` 显示 | `@media (hover: none)` 常驻 |
 | 表格字号规则误伤代码块 | `table` 选择器命中了行号表 `lntable` | 限定 `.article-content > table` |
+| 大屏内容整体偏右、右侧死白 | `.container` 居中，而卡片只占容器右侧 | 宽屏给容器负左侧外边距，整体左移 |
+| 个人介绍页正文空白 | Goldmark 默认丢弃原始 HTML | `markup.goldmark.renderer.unsafe = true` |
+
+---
+
+## 3.6 宽屏偏置：为什么内容要往左挪
+
+这是一个容易被忽略、但宽屏下很明显的问题。
+
+主题的 `.container` 是 `margin: auto` 居中的，而卡片只占容器的**右侧**——左边是一栏固定宽度的侧边栏。结果就是：容器居中，但视觉重心明显偏右。
+
+实测（改动前，卡片右边缘到窗口右边缘的距离）：
+
+| 视口 | 卡片右侧死白 |
+| --- | --- |
+| 1440px | 199px |
+| 1900px | 399px |
+| 2560px | 729px |
+
+屏幕越宽越难看。
+
+**做法**：在足够宽的屏幕上，给容器一个负的 `margin-left`，把整块内容左移。
+
+```scss
+.container.compact {
+    @media (min-width: 1440px) {
+        margin-left: calc((100vw - 1180px) / 2 - 48px);
+        margin-right: auto;
+    }
+    @media (min-width: 1600px) {
+        margin-left: calc((100vw - 1180px) / 2 - 120px);
+    }
+    @media (min-width: 1920px) {
+        margin-left: calc((100vw - 1180px) / 2 - 220px);
+    }
+    @media (min-width: 2400px) {
+        margin-left: calc((100vw - 1180px) / 2 - 320px);
+    }
+}
+```
+
+`(100vw - 1180px) / 2` 就是居中时的左边距。减掉一个偏置量就左移；偏置量始终小于左边距，所以内容不会被推出左边缘。
+
+> **踩坑**：最初写的是 `max(24px, calc(...))` 加兜底，结果规则**完全没生效**。因为 libsass 不认 CSS 的 `max()` 函数，会静默丢弃整条声明——不报错，产物里就是没有这条规则。查这类"样式写了但没效果"的问题，直接去编译后的 CSS 里搜一下最省事。
+
+实测效果（视口 1904px，即窗口 1920px）：
+
+| | 改前 | 改后 |
+| --- | --- | --- |
+| 卡片右边缘 | 1485px | 1375px |
+| 卡片右侧死白 | 419px | 529px |
+| 左侧呼吸位 | 345px | 235px |
+
+内容整体左移了 110px，左侧留白从 345px 收到 235px，视觉重心回到左边。
+右侧留白变多是有意为之——单栏正文本来就需要右侧留白，总比挤在中间好。
+
+---
+
+## 3.7 个人介绍页 `/about/`
+
+一个独立页面，不复用文章模板。
+
+**涉及四个文件**：
+
+| 文件 | 作用 |
+| --- | --- |
+| `content/about.md` | 页面内容 |
+| `layouts/about.html` | 页面布局（`layout: "about"` 指定） |
+| `assets/scss/custom.scss` 第 8 节 | 样式 |
+| `hugo.toml` 的 `[[menu.main]]` | 侧边栏导航入口 |
+
+**为什么不直接用主题的 `single.html`**：主题单页会渲染文章头部（大标题 + 日期 + 阅读时长 + 标签 + 评论）。对一篇"个人介绍"来说这些元信息是噪音。`layouts/about.html` 自己排了个更宽松的开场，只保留标题和一句话简介。
+
+front matter 里两个开关：
+
+```yaml
+readingTime: false   # 不显示"阅读时长：N 分钟"
+comments: false      # 关闭评论区
+```
+
+**关键坑：Goldmark 会丢弃原始 HTML**
+
+第一次构建时，介绍页正文**完全空白**。原因是在 Markdown 里写了 `<p class="about-lead">` 这类标签，而 Hugo 的 Goldmark 渲染器默认 `unsafe = false`，会**静默丢弃**所有原始 HTML，只在日志里留一行：
+
+```
+WARN  Raw HTML omitted while rendering "content/about.md"
+```
+
+而且这行 WARN 很容易被其它日志淹没——页面出来是空的，但构建"成功"。
+
+修复：
+
+```toml
+[markup]
+  [markup.goldmark.renderer]
+    unsafe = true
+```
+
+本站内容全部自己撰写，不存在注入风险。开启后 Markdown 里可以直接用 HTML 做排版。
+
+> 排查提示：以后任何页面出现"内容不完整 / 某段不见了"，先去构建日志搜 `Raw HTML omitted`。
+
+**样式要点**：卡片里的 `h3` 必须清掉主题给正文标题加的左侧竖线和负边距，否则每个卡片标题都像是缩进了一层的子标题：
+
+```scss
+.about-card h3 {
+    margin: 0 0 0.4em;
+    padding-inline-start: 0;
+    margin-inline-start: 0;
+    border-inline-start: none;
+}
+```
+
+---
+
+## 3.8 侧边栏导航
+
+```toml
+[menu]
+  [[menu.main]]
+    identifier = "home"
+    name = "文章"
+    url = "/"
+    weight = 1
+    [menu.main.params]
+      icon = "home"
+
+  [[menu.main]]
+    identifier = "about"
+    name = "关于我"
+    url = "/about/"
+    weight = 2
+    [menu.main.params]
+      icon = "user"
+```
+
+`icon` 取主题自带的图标名，可用列表看 `themes/hugo-theme-stack/assets/icons/*.svg` 的文件名。
+
+当前页自动高亮由主题负责（`IsMenuCurrent` / `HasMenuCurrent`），不需要额外配置。404 页也会带上这个菜单。
 
 ---
 

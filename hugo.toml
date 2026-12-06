@@ -32,11 +32,40 @@ defaultContentLanguage = "zh"
     published = ":date_long"
     lastUpdated = ":date_long"
 
+# ------------------------------------------------------------
+# 侧边栏导航
+# icon 可用主题自带的图标名，见
+#   themes/hugo-theme-stack/assets/icons/
+# 这里用 home（首页）和 user（关于我）。
+# ------------------------------------------------------------
+[menu]
+  [[menu.main]]
+    identifier = "home"
+    name = "文章"
+    url = "/"
+    weight = 1
+    [menu.main.params]
+      icon = "home"
+
+  [[menu.main]]
+    identifier = "about"
+    name = "关于我"
+    url = "/about/"
+    weight = 2
+    [menu.main.params]
+      icon = "user"
+
 [markup]
   [markup.highlight]
     noClasses = false
     style = "dracula"
     lineNos = true
+
+  # Goldmark 默认会丢弃 Markdown 里写的原始 HTML（<div>、<span> 等），
+  # 只留一个 "Raw HTML omitted" 警告。个人介绍页需要少量标签做排版，
+  # 这里显式允许。本站内容全部由自己撰写，不存在注入风险。
+  [markup.goldmark.renderer]
+    unsafe = true
 
 # ============================================================
 # 评论系统

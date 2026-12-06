@@ -1,0 +1,30 @@
+{{/*
+  个人介绍页布局：/about/
+  ===========================================================================
+  为什么不直接复用主题的 single.html：
+  主题的单页会渲染 article-header（大标题 + 副标题 + 日期 + 阅读时长），
+  对一篇"个人介绍"来说太重了 —— 页面本体就是介绍，不需要再来一遍元信息。
+
+  这里单独做一个布局：
+    · 保留卡片容器和右侧留白，视觉上和文章页一致
+    · 去掉 header 的日期/阅读时长（front matter 里 readingTime: false，
+      comments: false 关掉评论区）
+    · 正文用 .about-content，样式在 custom.scss 里单独定义
+*/}}
+
+{{ define "body-class" }}about-page{{ end }}
+
+{{ define "main" }}
+    <article class="main-article about-article">
+        <div class="about-header">
+            <h1 class="about-title">{{ .Title }}</h1>
+            {{ with .Params.description }}
+                <p class="about-subtitle">{{ . }}</p>
+            {{ end }}
+        </div>
+
+        <section class="article-content about-content">
+            {{ .Content }}
+        </section>
+    </article>
+{{ end }}

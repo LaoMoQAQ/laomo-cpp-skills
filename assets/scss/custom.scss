@@ -150,7 +150,7 @@
 }
 
 /* ==========================================================================
-   4.1 页面宽度与留白：别贴着窗口边缘
+   4.1 页面宽度、留白与整体偏置
    --------------------------------------------------------------------------
    主题的 grid.scss 里 .container 是：
        .compact  → md:768  lg:1024  xl:1280
@@ -160,6 +160,16 @@
    为什么正文要更窄：
    中文一行超过约 40 字就难跟行。原来卡片 952px、正文 17.5px，
    一行能塞 50+ 字，读起来费劲。
+
+   【整体偏置】
+   .container 是 margin:auto 居中的。屏幕越宽，容器两侧空白越多，
+   而卡片又只占容器右侧一部分（左边是固定宽度侧边栏），
+   于是视觉重心明显偏右：1920px 下卡片右侧空 385px，2500px 下空 689px。
+   越宽越明显，看起来像"内容没铺开"。
+
+   处理：屏幕够宽时给容器一点负的左侧外边距，把整块内容左移。
+   左移量随宽度分档增长，但始终保留至少约 24px 的左侧呼吸位，
+   不会贴到窗口边缘。右侧多出来的空白就当是留白，本来也需要。
    ========================================================================== */
 .container.compact {
     @media (min-width: 768px) {
@@ -176,6 +186,28 @@
 
     @media (min-width: 1536px) {
         max-width: 1180px;
+    }
+
+    /* 宽屏左移。
+       容器宽 1180px 且居中时，左边距 = (100vw - 1180px) / 2。
+       把它减掉一个"偏置量"，内容整体就左移，视觉重心回到左边。
+       偏置量始终小于左边距，所以不会把内容推出左边缘。
+       注意：这里不能用 max()，libsass 不认这个函数会直接丢弃整条声明。 */
+    @media (min-width: 1440px) {
+        margin-left: calc((100vw - 1180px) / 2 - 48px);
+        margin-right: auto;
+    }
+
+    @media (min-width: 1600px) {
+        margin-left: calc((100vw - 1180px) / 2 - 120px);
+    }
+
+    @media (min-width: 1920px) {
+        margin-left: calc((100vw - 1180px) / 2 - 220px);
+    }
+
+    @media (min-width: 2400px) {
+        margin-left: calc((100vw - 1180px) / 2 - 320px);
     }
 }
 
@@ -286,3 +318,141 @@
 .article-list .article-title {
     line-height: 1.45;
 }
+
+/* ==========================================================================
+   8. 个人介绍页 /about/
+   --------------------------------------------------------------------------
+   布局文件：layouts/about.html
+   内容文件：content/about.md
+
+   设计意图：不套用主题的文章头部（大标题+副标题+日期+阅读时长），
+   自己排一个更宽松的首屏，然后用卡片网格展示"我在做什么"。
+   ========================================================================== */
+
+/* 页面头部：比文章标题更大更松，作为整页的开场 */
+.about-header {
+    padding: var(--card-padding);
+    padding-bottom: 0;
+
+    .about-title {
+        margin: 0;
+        font-size: 2.6rem;
+        line-height: 1.3;
+        color: var(--card-text-color-main);
+
+        @media (min-width: 768px) {
+            font-size: 3.2rem;
+        }
+    }
+
+    .about-subtitle {
+        margin: 0.6em 0 0;
+        font-size: 1.4rem;
+        color: var(--card-text-color-secondary);
+    }
+}
+
+/* 正文：复用 .article-content 的排版，但顶部留白更大 */
+.about-content {
+    padding-top: 0.5rem;
+
+    /* 正文里的链接用下划线标出来。
+       主题的链接色 --accent-color 在浅色下是深灰，和正文颜色接近，
+       不加下划线基本看不出是链接。 */
+    a {
+        color: var(--accent-color);
+        text-decoration: underline;
+        text-decoration-color: var(--card-separator-color);
+        text-underline-offset: 0.2em;
+        transition: text-decoration-color 0.2s ease, color 0.2s ease;
+
+        &:hover {
+            color: var(--accent-color-darker);
+            text-decoration-color: currentColor;
+        }
+    }
+
+    /* 开场白：比正文大一号 */
+    .about-lead {
+        font-size: 1.9rem;
+        font-weight: 700;
+        color: var(--card-text-color-main);
+        margin: 1.2em 0 0.5em;
+    }
+
+    .about-intro {
+        font-size: 1.05em;
+        color: var(--card-text-color-secondary);
+    }
+
+    /* 卡片网格：默认单列，540px 起两列，900px 起三列 */
+    .about-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 12px;
+        margin: 1.4em 0 2em;
+
+        @media (min-width: 540px) {
+            grid-template-columns: repeat(2, 1fr);
+        }
+
+        @media (min-width: 900px) {
+            grid-template-columns: repeat(3, 1fr);
+        }
+    }
+
+    .about-card {
+        padding: 1rem 1.1rem;
+        border-radius: 10px;
+        background: var(--body-background);
+        border: 1px solid var(--card-separator-color);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+
+        &:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-l1);
+        }
+
+        /* 关键：卡片里的 h3 必须去掉主题给正文标题加的左侧竖线和负边距，
+           否则每个卡片标题看起来都像是缩进了一层的子标题。 */
+        h3 {
+            margin: 0 0 0.4em;
+            padding-inline-start: 0;
+            margin-inline-start: 0;
+            border-inline-start: none;
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--card-text-color-main);
+        }
+
+        p {
+            margin: 0;
+            font-size: 0.95em;
+            line-height: 1.7;
+            color: var(--card-text-color-secondary);
+        }
+    }
+
+    /* 结语引用：去掉主题默认的大块背景，只留竖线 */
+    blockquote {
+        margin: 2em 0 0.5em;
+        padding: 0.2em 0 0.2em 1em;
+        background: transparent;
+        border-inline-start: 3px solid var(--card-separator-color);
+        color: var(--card-text-color-tertiary);
+        font-style: italic;
+
+        p {
+            margin: 0;
+        }
+    }
+}
+
+/* 介绍页没有右侧栏，条目也不需要卡片阴影堆叠，保持简洁 */
+.about-page {
+    .main-article {
+        /* 主题默认 overflow:hidden 会裁掉卡片 hover 的阴影，这里放开 */
+        overflow: visible;
+    }
+}
+
