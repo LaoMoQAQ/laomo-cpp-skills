@@ -47,7 +47,3 @@ comments: false
     代码都在 <a href="https://github.com/LaoMoQAQ" target="_blank" rel="noopener">GitHub</a> 上。
     有问题或者想聊聊，欢迎去仓库提 issue。
 </p>
-
-<blockquote>
-    整理了一些没用的玩应。
-</blockquote>

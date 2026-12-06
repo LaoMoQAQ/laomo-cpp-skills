@@ -432,20 +432,6 @@
             color: var(--card-text-color-secondary);
         }
     }
-
-    /* 结语引用：去掉主题默认的大块背景，只留竖线 */
-    blockquote {
-        margin: 2em 0 0.5em;
-        padding: 0.2em 0 0.2em 1em;
-        background: transparent;
-        border-inline-start: 3px solid var(--card-separator-color);
-        color: var(--card-text-color-tertiary);
-        font-style: italic;
-
-        p {
-            margin: 0;
-        }
-    }
 }
 
 /* 介绍页没有右侧栏，条目也不需要卡片阴影堆叠，保持简洁 */
