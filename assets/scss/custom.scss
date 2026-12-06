@@ -38,8 +38,8 @@
 
     /* 代码块统一字号：给 .highlight 定一个基准，里面全部用 em 继承，
        避免 pre / code / .lnt 一层层 0.9em 叠下去（原来会叠到 10px）。
-       正文 16px 时代码用 14px：等宽字体字面偏宽，比正文略小一点最协调。 */
-    --code-font-size: 1.4rem;
+       正文 15px 时代码用 13px：等宽字体字面偏宽，比正文略小一点最协调。 */
+    --code-font-size: 1.3rem;
 }
 
 /* ==========================================================================
@@ -139,13 +139,54 @@
    4. 正文排版：字号、行距、留白
    ========================================================================== */
 :root {
-    --article-font-size: 1.55rem;   /* 15.5px，中文正文的舒适区 */
-    --article-line-height: 1.85;
+    --article-font-size: 1.45rem;   /* 14.5px，整体偏小一档 */
+    --article-line-height: 1.8;
 }
 
 @media (min-width: 768px) {
     :root {
-        --article-font-size: 1.6rem; /* 16px */
+        --article-font-size: 1.5rem; /* 15px */
+    }
+}
+
+/* ==========================================================================
+   4.0 上下边距
+   --------------------------------------------------------------------------
+   主题只定义了 --main-top-padding（35px / xl 档 50px），
+   底部完全没有内边距，页面内容会直接贴到视口底边。
+   非全屏（窗口较矮）时尤其明显：卡片顶部只靠 50px，底部是 0。
+
+   这里把上边距加大，并补上对称的下边距。
+   ========================================================================== */
+:root {
+    --main-top-padding: 48px;
+    --main-bottom-padding: 48px;
+}
+
+@media (min-width: 768px) {
+    :root {
+        --main-top-padding: 64px;
+        --main-bottom-padding: 64px;
+    }
+}
+
+@media (min-width: 1280px) {
+    :root {
+        --main-top-padding: 72px;
+        --main-bottom-padding: 72px;
+    }
+}
+
+/* 容器本身补底部留白（主题只设置了 padding-top） */
+.container.main-container {
+    padding-bottom: var(--main-bottom-padding);
+}
+
+/* 非全屏（视口高度较小）时再额外留一点，避免卡片紧贴上下边缘 */
+@media (max-height: 800px) {
+    :root {
+        --main-top-padding: 40px;
+        --main-bottom-padding: 40px;
     }
 }
 
@@ -250,14 +291,14 @@
     margin-bottom: 0.7em;
     padding-bottom: 0.35em;
     /* 主题默认 h2 是 2.4rem（24px），和文章大标题同号，层级拉不开。
-       正文 16px 时 h2 用 20px、h3 用 17px，层次更清楚。 */
-    font-size: 2rem;
+       正文 15px 时 h2 用 18px、h3 用 16px，层次更清楚。 */
+    font-size: 1.8rem;
 }
 
 .article-content h3 {
     margin-top: 1.8em;
     margin-bottom: 0.5em;
-    font-size: 1.7rem;
+    font-size: 1.6rem;
 }
 
 /* 段落紧跟标题时不要再叠加一个大 margin */
@@ -336,18 +377,18 @@
 
     .about-title {
         margin: 0;
-        font-size: 2.6rem;
+        font-size: 2.3rem;
         line-height: 1.3;
         color: var(--card-text-color-main);
 
         @media (min-width: 768px) {
-            font-size: 3.2rem;
+            font-size: 2.8rem;
         }
     }
 
     .about-subtitle {
         margin: 0.6em 0 0;
-        font-size: 1.4rem;
+        font-size: 1.3rem;
         color: var(--card-text-color-secondary);
     }
 }
@@ -374,7 +415,7 @@
 
     /* 开场白：比正文大一号 */
     .about-lead {
-        font-size: 1.9rem;
+        font-size: 1.7rem;
         font-weight: 700;
         color: var(--card-text-color-main);
         margin: 1.2em 0 0.5em;
@@ -420,7 +461,7 @@
             padding-inline-start: 0;
             margin-inline-start: 0;
             border-inline-start: none;
-            font-size: 1.5rem;
+            font-size: 1.4rem;
             font-weight: 700;
             color: var(--card-text-color-main);
         }

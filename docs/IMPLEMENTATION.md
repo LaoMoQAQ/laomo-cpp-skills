@@ -657,10 +657,45 @@ bash bin/update-prebuilt.sh
 
 | 变量 | 值 | 说明 |
 | --- | --- | --- |
-| `--article-font-size` | 15.5px / 16px（≥768px） | 中文正文舒适区 |
-| `--article-line-height` | 1.85 | |
-| `--code-font-size` | 14px | 等宽字体字面偏宽，略小于正文 |
+| `--article-font-size` | 14.5px / 15px（≥768px） | 中文正文，整体偏紧凑 |
+| `--article-line-height` | 1.8 | |
+| `--code-font-size` | 13px | 等宽字体字面偏宽，略小于正文 |
 | `--container-padding` | 16 / 24 / 40px | 随屏幕放大 |
+| `--main-top-padding` | 48 / 64 / 72px | 卡片上方留白 |
+| `--main-bottom-padding` | 48 / 64 / 72px | 卡片下方留白（主题原本没有） |
+
+> 字号是逐步调下来的：16.5→16→15.5→16→15px。最初的 16.5/17.5px 配 952px 宽的卡片，
+> 中文一行能塞 50+ 字，读起来反而累。现在 15px 正文 + 792px 卡片，一行约 45 字，是舒适的区间。
+
+**上下边距**：主题只定义了 `--main-top-padding`（35px，xl 档 50px），
+**底部完全没有内边距**——页面内容直接贴到视口底边，非全屏（窗口较矮）时尤其明显。
+
+```scss
+:root {
+    --main-top-padding: 48px;
+    --main-bottom-padding: 48px;   /* 主题没有这个变量，这里新增 */
+}
+
+@media (min-width: 768px) {
+    :root { --main-top-padding: 64px; --main-bottom-padding: 64px; }
+}
+
+@media (min-width: 1280px) {
+    :root { --main-top-padding: 72px; --main-bottom-padding: 72px; }
+}
+
+/* 容器本身补底部留白（主题只设置了 padding-top） */
+.container.main-container {
+    padding-bottom: var(--main-bottom-padding);
+}
+
+/* 视口较矮（非全屏）时收一点，避免上下留白吃掉可视区域 */
+@media (max-height: 800px) {
+    :root { --main-top-padding: 40px; --main-bottom-padding: 40px; }
+}
+```
+
+实测：底部留白从 **0px** 变为 72px（视口 917px）/ 40px（视口 650px）。
 
 **页面宽度**：主题 `.container.compact` 在 1400px 视口下会吃满 1280px，两侧只剩 60px，卡片几乎顶到窗口边缘。按档位收窄：
 
@@ -683,12 +718,12 @@ bash bin/update-prebuilt.sh
 
 **标题层级**：主题没有给正文 h2 设定字号，用的是浏览器默认值 **24px**（1.5em × 16px 基字号）——恰好和文章大标题 `.article-title` 的 24px 撞车，标题和章节看不出主次。实测对照：
 
-| 元素 | 改前 | 改后 |
+| 元素 | 主题默认 | 当前 |
 | --- | --- | --- |
 | 文章大标题 | 24px | 24px |
-| 正文 h2 | 24px（撞车） | 20px |
-| 正文 h3 | 18.72px | 17px |
-| 正文 | 16px | 16px |
+| 正文 h2 | 24px（撞车） | 18px |
+| 正文 h3 | 18.72px | 16px |
+| 正文 | 16px | 15px |
 
 ## 3.5 修复过的零碎问题
 
