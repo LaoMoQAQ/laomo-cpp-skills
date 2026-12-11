@@ -71,10 +71,18 @@ G:\My blog\
 ├─ .gitattributes               强制脚本 LF、字体 binary
 ├─ .gitmodules                  主题 submodule 定义
 │
-├─ content\                     文章
+├─ content\                     ← 文章，一篇一个文件夹（见 1.9）
+│  ├─ about\                    关于我
+│  │  └─ index.md
 │  └─ cpp\
 │     ├─ _index.md              分类首页（标题「C++ 资源库」）
-│     └─ csp-bancs.md           CSP-J/S 算法板子
+│     ├─ csp-bancs\
+│     │  └─ index.md            CSP-J/S 算法板子
+│     └─ dfs-order\
+│        └─ index.md            DFS 序学习记录
+│
+├─ archetypes\
+│  └─ default.md                ★ hugo new 用的模板
 │
 ├─ assets\scss\
 │  ├─ custom.scss               ★ 全部自定义样式（覆盖主题）
@@ -223,28 +231,43 @@ git add -A; git commit -m "..."; git push origin main
 
 ## 1.8 新增文章 / 新增分类
 
-**新增文章**（放在已有分类下）：
+**新增文章**——用 `hugo new`，它会自动建好目录并套用 `archetypes/default.md`：
+
+```powershell
+hugo new content/cpp/新文章/index.md
+```
+
+> 目录名用英文短横线风格（`dfs-order`），它决定 URL（`/cpp/dfs-order/`）。
+> 中文标题写在 front matter 的 `title` 里。
+
+生成的文件长这样：
 
 ```
-content/cpp/新文章.md
+content/cpp/新文章/
+└─ index.md
 ```
 
 ```yaml
 ---
 title: "标题"
 description: "一句话摘要"
-date: 2026-11-23
+date: 2026-12-11
 math: true
-tags: ["C++", "算法"]
+tags: []
 ---
 ```
 
-`math: true` 开启该页的 KaTeX 公式渲染。
+`math: true` 开启该页的 KaTeX 公式渲染。写好之后：
+
+```powershell
+hugo server -D          # 本地看效果
+git add -A; git commit -m "新增文章：xxx"; git push origin main
+```
 
 **新增分类**：
 
 1. 建目录 `content/新分类/`
-2. 建 `_index.md`：
+2. 建 `_index.md`（注意是下划线开头，这是分类首页，不是文章）：
 
 ```yaml
 ---
@@ -259,6 +282,103 @@ layout: "list"
 [params]
   mainSections = ["cpp", "新分类"]
 ```
+
+---
+
+## 1.9 文章结构：一篇一个文件夹（页面包）
+
+### 为什么要这样
+
+以前文章是单个 `.md` 文件，图片只能放 `static/` 或写成绝对路径，一篇文章的配图和正文就分散在两处。
+现在改成**一篇一个文件夹**：正文、图片、视频都在一起，删文章时整个目录删掉，不会留下孤儿图片。
+
+```
+content/cpp/dfs-order/
+├─ index.md          正文
+├─ tree.png          配图，直接写 ![](tree.png)
+└─ demo.mp4          视频，直接写 <video src="demo.mp4">
+```
+
+### 唯一的硬规则：文件名必须是 index.md
+
+Hugo 只把名为 `index.md` 的文件认作「叶子包」（leaf bundle），同目录的其他文件才会成为这篇的**页面资源**。
+
+| 写法 | 结果 |
+| --- | --- |
+| `content/cpp/demo/index.md` | URL `/cpp/demo/`，`demo/` 里的图片可用 ✓ |
+| `content/cpp/demo/demo.md` | URL `/cpp/demo/demo/`，图片挂不上 ✗ |
+
+第二种我实测过：图片没被识别，页面地址还多套了一层。所以**不要用文章名当文件名**。
+
+> `_index.md` 是完全不同的东西——它代表「分类首页」，不能放文章内容。
+
+### 怎么引用同目录的文件
+
+不用写任何路径前缀，直接写文件名：
+
+```markdown
+![示意图](tree.png)
+
+<video controls src="demo.mp4"></video>
+```
+
+图片会被主题的渲染钩子接管（自动带上宽高属性、懒加载、点击放大）：
+渲染结果是 `src="/cpp/demo/tree.png"`。
+
+视频用原始 HTML 的 `<video>` 即可。相对路径 `demo.mp4` 会相对于页面地址 `/cpp/demo/` 解析，最终指向 `/cpp/demo/demo.mp4`。
+也可以用主题自带的 shortcode：
+
+```markdown
+{{< video src="demo.mp4" >}}
+```
+
+> 用 `<video>` 原始标签要求 `hugo.toml` 里 `[markup.goldmark.renderer] unsafe = true`（本站已开启）。
+
+### 注意：整个文件夹都会被打包上传
+
+Hugo 会把页面包里的**所有**文件复制到产物，**包括没被引用的**。
+所以废弃的图片、写错的草稿视频一定要删掉，否则白占体积、拖慢部署。
+
+### 视频的现实限制
+
+想直接放视频文件，得先看 Cloudflare Workers 的两条硬限制（官方文档）：
+
+| 限制 | 值 |
+| --- | --- |
+| 单个静态资源文件大小 | **25 MiB** |
+| 静态资源是否支持 Range 请求 | **不支持**（返回 `200` 全量，无 `Accept-Ranges`） |
+
+第二条影响最大：**Safari 播放视频需要 Range 请求**，拖动进度条也依赖它。
+放在 Workers 上的视频，Safari 可能放不出来，其它浏览器多半也不能拖进度。
+
+因此建议：
+
+| 视频类型 | 放哪 |
+| --- | --- |
+| 几秒的短演示、GIF 转 MP4（10 MiB 以内） | 放进页面包，够用 |
+| 稍长的录屏、讲解视频 | 传到 B 站 / YouTube，用主题的嵌入 shortcode |
+| 大文件、需要拖动进度 | 不要放 Workers，用 R2 或外链 |
+
+主题自带的嵌入 shortcode（`themes/hugo-theme-stack/layouts/_shortcodes/`）：
+
+```markdown
+{{< bilibili BV1xx411c7mD >}}
+{{< youtube 视频ID >}}
+{{< tencent 视频ID >}}
+```
+
+### 从旧的单文件文章迁移
+
+```powershell
+# 以 csp-bancs 为例
+New-Item -ItemType Directory content\cpp\csp-bancs
+git mv content/cpp/csp-bancs.md content/cpp/csp-bancs/index.md
+```
+
+用 `git mv` 而不是手动移动，Git 才能识别成重命名、保住文件历史。
+
+**URL 不会变**：`csp-bancs.md` 和 `csp-bancs/index.md` 都产出 `/cpp/csp-bancs/`。
+本站迁移时做过逐文件哈希对比：42 个产物文件内容完全一致，零差异。
 
 ---
 
