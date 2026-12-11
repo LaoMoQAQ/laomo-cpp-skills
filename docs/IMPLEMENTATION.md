@@ -1,6 +1,7 @@
 # 博客实现与部署说明
 
-> 站点：<https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/>
+> 正式站点：<https://blog.laomos.top/>
+> 备用地址：<https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/>（绑定自定义域名后仍可访问）
 > 仓库：<https://github.com/LaoMoQAQ/laomo-cpp-skills>
 > 本文记录这套博客**是怎么搭起来、怎么构建、怎么上线**的，以及踩过的坑。
 
@@ -24,7 +25,7 @@ Cloudflare Workers 构建环境
    │  3. 执行 hugo --minify  → 产出 public/
    │  4. npx wrangler deploy  → 上传 public/ 作为静态资源
    ▼
-https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/
+https://blog.laomos.top/          ← 自定义域名（见 2.8）
 ```
 
 **技术栈**
@@ -35,6 +36,7 @@ https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/
 | 主题 | [Hugo Theme Stack](https://github.com/CaiJimmy/hugo-theme-stack) **v4.0.3** |
 | 主题引入方式 | git submodule，固定在 `3e123a3` |
 | 托管 | Cloudflare **Workers**（不是 Pages） |
+| 域名 | `blog.laomos.top`（Spaceship 购买，DNS 托管在 Cloudflare） |
 | 本地环境 | Windows + PowerShell，Git 走 Clash 代理 `127.0.0.1:7890` |
 
 ---
@@ -659,6 +661,97 @@ bash bin/update-prebuilt.sh
 2. 对比 CSS 文件的哈希是否变了：`浏览器查看页面源码 → 搜 style.min.` 
    - 哈希变了 = 新版本已上线 = 本地缓存问题，`Ctrl+F5`
    - 哈希没变 = 部署没生效或构建失败
+
+---
+
+## 2.8 自定义域名：blog.laomos.top
+
+站点原地址是 `laomo-cpp-skills.laomo-qaq-qaq.workers.dev`，后来绑定了自有域名 `blog.laomos.top`（域名在 Spaceship 购买，DNS 托管到 Cloudflare）。
+
+### 两条地址的分工
+
+| 位置 | 作用 |
+| --- | --- |
+| `hugo.toml` 的 `baseURL` | 决定页面里的 canonical、`og:url`、`sitemap.xml`、RSS 的绝对地址 |
+| Cloudflare Workers 的自定义域名 | 决定哪个域名能访问到这个 Worker |
+
+两处都要配，缺一个就会出现「域名能打开但 canonical 还指向 workers.dev」这类不一致。
+
+### 为什么改 baseURL 不会把站搞坏
+
+站内 CSS、字体、图片用的都是**根相对路径**（`/scss/...`、`/fonts/...`），所以同一份构建在 workers.dev 和新域名上都能正常显示。
+只有 canonical / og / sitemap / RSS 这几处是绝对地址。
+
+这也意味着可以**先改 baseURL 再配 DNS**：DNS 生效前用旧地址访问一切正常，DNS 一通过新域名立刻就是对的。
+
+### 完整步骤（从零开始）
+
+**第 1 步：把域名添加为 Cloudflare 的一个站点**
+
+1. 登录 Cloudflare → 「添加站点」→ 输入 `laomos.top`（注意：只填根域名，不要填 `blog.`）
+2. 选 **Free** 套餐即可
+3. Cloudflare 会给两条 nameserver，例如：
+
+```
+xxx.ns.cloudflare.com
+yyy.ns.cloudflare.com
+```
+
+**第 2 步：在 Spaceship 改 NS**
+
+1. 登录 Spaceship → 域名列表 → `laomos.top` → **Nameservers**
+2. 改成「自定义 / 使用自定义 nameservers」
+3. 填入上一步 Cloudflare 给的两条，删掉 Spaceship 默认的
+4. 保存
+
+> Spaceship 改 NS 后通常几分钟到几小时生效；Cloudflare 面板上的站点状态会从 *Pending* 变成 *Active*，同时会给你发邮件。
+> **必须等到 Active 才能继续下一步。**
+
+**第 3 步：给 Worker 绑自定义域名**
+
+1. Cloudflare → Workers 和 Pages → `laomo-cpp-skills`
+2. **设置 → 域和路由 / Domains & Routes → 添加 → 自定义域**
+3. 填 `blog.laomos.top`，确认
+
+Cloudflare 会自动创建所需的 DNS 记录（一条指向 Worker 的 CNAME/AAAA），**不需要手动加**。
+
+**第 4 步：改 `hugo.toml`**
+
+```toml
+baseURL = "https://blog.laomos.top/"
+```
+
+改完构建、推送，等 CI 部署完成。
+
+**第 5 步：验证**
+
+```powershell
+Invoke-WebRequest "https://blog.laomos.top/" -UseBasicParsing | Select-Object StatusCode
+```
+
+再打开任一文章页，查看源码确认：
+
+```html
+<link rel="canonical" href="https://blog.laomos.top/cpp/dfs-order/">
+```
+
+canonical 是 `blog.laomos.top` 就对了。
+
+### 常见问题
+
+| 现象 | 原因 | 处理 |
+| --- | --- | --- |
+| 访问新域名 522 / 1001 | 站点还是 *Pending*（NS 未生效） | 等 NS 生效，或在 Cloudflare 用 DNS 检查工具确认 |
+| 能打开但样式错乱 | `baseURL` 与访问域名不一致 | 改 `baseURL` 并重新部署 |
+| canonical 仍是 workers.dev | 改了配置但没重新部署 | 推送代码，确认部署成功 |
+| 想临时回退 | workers.dev 地址仍然可用 | 直接把 `baseURL` 改回去再推一次 |
+
+> `*.workers.dev` 子域在绑定自定义域名后**默认仍然可访问**，相当于多了一个备用入口。
+> 如果不想让它暴露，可以在 Worker 设置里关掉 workers.dev 路由。
+
+### 关于 .top 域名
+
+`.top` 本身是正规 gTLD，但国内部分网络环境对这个后缀比较敏感（少数 DNS 会拦截）。如果发现个别网络打不开，可以自己挂个备用域名，或用 workers.dev 地址临时访问。
 
 ---
 

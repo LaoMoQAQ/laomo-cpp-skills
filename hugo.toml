@@ -1,4 +1,8 @@
-baseURL = "https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/"
+# 站点正式域名。这个值决定页面里的 canonical、og:url、sitemap.xml 和 RSS 里的
+# 绝对地址；站内 CSS/字体/图片用的是根相对路径，所以即使临时用 workers.dev 访问
+# 也能正常显示。
+# 改名后记得同步 Cloudflare Workers 的自定义域名（见 docs/IMPLEMENTATION.md 2.8）。
+baseURL = "https://blog.laomos.top/"
 # 注意：Hugo 0.158 起 languageCode 已弃用，改用 locale。
 # locale 决定 <html lang> 和日期/数字的本地化格式。
 locale = "zh-CN"
