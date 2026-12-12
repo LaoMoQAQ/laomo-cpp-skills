@@ -10,9 +10,21 @@
     · 去掉 header 的日期/阅读时长（front matter 里 readingTime: false，
       comments: false 关掉评论区）
     · 正文用 .about-content，样式在 custom.scss 里单独定义
-*/}}
 
-{{ define "body-class" }}about-page{{ end }}
+  ★ body-class 必须同时带 article-page
+  ---------------------------------------------------------------------------
+  主题的卡片外观和正文文字颜色都挂在 .article-page 这个祖先选择器上：
+
+      .article-page .main-article { background / border-radius / box-shadow }
+      .article-page .main-article .article-content { color: var(--card-text-color-main) }
+
+  只写 about-page 的话，这两条都匹配不上，结果是：
+    · 关于页没有卡片背景（透明，和其它页不一致）
+    · 正文颜色继承浏览器默认的黑色 —— 浅色模式看不出来，
+      深色模式下 h2、strong 这些没有单独设色的元素就变成黑的看不见了
+  =========================================================================== */}}
+
+{{ define "body-class" }}about-page article-page{{ end }}
 
 {{ define "main" }}
     <article class="main-article about-article">

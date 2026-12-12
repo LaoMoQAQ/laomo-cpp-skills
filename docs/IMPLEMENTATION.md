@@ -1135,6 +1135,52 @@ WARN  Raw HTML omitted while rendering "content/about.md"
 }
 ```
 
+**关键坑：自定义布局必须沿用 `article-page` 这个 body class**
+
+主题把卡片外观和正文文字颜色都挂在 `.article-page` 祖先选择器上：
+
+```css
+.article-page .main-article { background / border-radius / box-shadow / overflow }
+.article-page .main-article .article-content { color: var(--card-text-color-main) }
+```
+
+`layouts/about.html` 一开始只写了 `{{ define "body-class" }}about-page{{ end }}`，结果：
+
+| 现象 | 原因 |
+| --- | --- |
+| 关于页没有卡片背景（透明，和其它页不一致） | `.article-page .main-article` 匹配不上 |
+| 深色模式下 `h2`、`strong` 变成纯黑看不见 | `.article-content` 的 color 规则匹配不上，一路继承 body 的默认黑色 |
+
+**浅色模式下完全看不出来**——黑色文字在浅色背景上很正常，
+只有切到深色才暴露。这类"只在暗色下坏掉"的问题，光看浅色截图是发现不了的。
+
+正确写法：
+
+```go-html-template
+{{ define "body-class" }}about-page article-page{{ end }}
+```
+
+两个 class 各管一摊：`article-page` 负责主题的卡片与文字颜色，`about-page` 负责我们自己的介绍页样式。
+
+> 通用规律：**任何自定义 body-class 的页面，只要用了 `.main-article` / `.article-content` 这套结构，
+> 就必须把 `article-page` 一起写上**，否则会丢卡片、丢文字颜色。
+
+排查方法（深色下把偏暗的文字全揪出来）：
+
+```js
+// 在页面控制台运行：切换暗色后执行
+[...document.querySelectorAll('p,h1,h2,h3,span,strong,time,a')]
+  .filter(e => !e.children.length && e.textContent.trim())
+  .filter(e => {
+    const m = getComputedStyle(e).color.match(/\((\d+), (\d+), (\d+)/);
+    return m && (0.2126*+m[1] + 0.7152*+m[2] + 0.0722*+m[3]) / 255 < 0.45;
+  })
+  .forEach(e => console.log(e.tagName, e.className, getComputedStyle(e).color, e.textContent.slice(0, 20)));
+```
+
+注意要**跳过代码高亮区域**（`pre` / `.chroma`），那里的 `span` 用的是 Chroma 语法色，本来就偏暗。
+也要只看**叶子元素**——`li`、`section` 这类容器自身颜色往往是黑的，但里面文字是正常的。
+
 ---
 
 ## 3.8 侧边栏导航
