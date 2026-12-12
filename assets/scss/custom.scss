@@ -31,8 +31,17 @@
    变成无效声明，导致整条 --code-font-family 失效。
    ========================================================================== */
 :root {
-    --sys-font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans SC",
-        -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* 字体优先级：越靠前越"精致"，前面的没装就自动落到后面的。
+       PingFang SC   macOS 自带，观感最好
+       MiSans / HarmonyOS Sans SC / OPPO Sans   免费商用黑体，装了就用
+       Source Han Sans SC / Noto Sans SC       思源黑体
+       Microsoft YaHei UI / YaHei              Windows 默认黑体（实际最常用到的就是它）
+     注意：前三项在 Windows 上通常都没有，所以本机实际渲染的是雅黑。
+     想强制统一成苹方观感，只能自带字体文件（体积代价见 docs）。 */
+    --sys-font-family: "PingFang SC", "MiSans", "HarmonyOS Sans SC",
+        "Source Han Sans SC", "Noto Sans SC", "Microsoft YaHei UI",
+        "Microsoft YaHei", -apple-system, BlinkMacSystemFont, "Segoe UI",
+        Roboto, "Helvetica Neue", sans-serif;
     --base-font-family: var(--sys-font-family);
     --code-font-family: "JetBrains Mono", "Cascadia Code", Consolas, monospace;
 
@@ -226,7 +235,8 @@
     }
 }
 
-/* 容器左右内边距随屏幕放大，进一步避免贴边 */
+/* 容器左右内边距随屏幕放大，进一步避免贴边。
+   大屏从 40px 收到 28px：靠边距换来的留白太奢侈，正文更值得宽一点。 */
 :root {
     --container-padding: 16px;
 }
@@ -239,7 +249,7 @@
 
 @media (min-width: 1280px) {
     :root {
-        --container-padding: 40px;
+        --container-padding: 28px;
     }
 }
 
@@ -949,19 +959,21 @@ html {
    这里收窄到和 compact 相近的尺度，同时给右侧目录留出固定位置。 */
 .container.extended {
     @media (min-width: 768px) {
-        max-width: 900px;
+        max-width: 960px;
     }
 
     @media (min-width: 1024px) {
-        max-width: 1120px;
-        --left-sidebar-max-width: 20%;
-        --right-sidebar-max-width: 26%;
+        max-width: 1220px;
+        --left-sidebar-max-width: 19%;
+        --right-sidebar-max-width: 25%;
     }
 
+    /* 大屏放宽：正文列更宽，两侧留白更少。
+       实测 1440 视口：正文从 652px 提到约 770px，1919 视口约 820px。 */
     @media (min-width: 1280px) {
-        max-width: 1300px;
-        --left-sidebar-max-width: 18%;
-        --right-sidebar-max-width: 22%;
+        max-width: 1460px;
+        --left-sidebar-max-width: 17%;
+        --right-sidebar-max-width: 21%;
     }
 }
 
@@ -1016,10 +1028,23 @@ html {
         padding: 0.1em 0;
     }
 
-    /* 当前阅读位置：用强调色 + 加粗标示（主题自带的左边框保留） */
+    /* 当前阅读位置：用强调色 + 加粗标示（主题自带的左边框保留）。
+       再加一个前置小圆点，参照常见文档站的目录样式，
+       滚动时一眼能看出当前在读哪一节。 */
     li.active-class>a {
         color: var(--accent-color);
-        font-weight: 600;
+        font-weight: 700;
+
+        &::before {
+            content: "";
+            display: inline-block;
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            background-color: var(--accent-color);
+            margin-right: 0.45em;
+            vertical-align: 0.15em;
+        }
     }
 }
 
