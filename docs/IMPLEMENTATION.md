@@ -400,9 +400,36 @@ compatibility_date = "2024-04-05"
 
 [assets]
 directory = "./public"
+not_found_handling = "404-page"
 ```
 
 也就是说：**Hugo 只管往 `public/` 里生成，wrangler 负责把 `public/` 发布出去。**
+
+### `not_found_handling` 必须显式配置
+
+这是踩过的坑：`not_found_handling` 默认值是 `none`，此时请求匹配不到文件，
+Workers 会返回一个 **空响应体的 404**，Hugo 生成的 `public/404.html` 根本不会被使用。
+
+表现：Hugo 里改好了 404 模板、本地预览正常，但线上一访问不存在的地址就是一片空白，
+而且响应长度是 0 字节。
+
+```toml
+not_found_handling = "404-page"
+```
+
+设为 `404-page` 后，匹配不到时会把请求重写到最近的 `404.html`，同时保持 404 状态码。
+模板见 `layouts/404.html`。
+
+```powershell
+# 验证：应返回 404 且响应体非空
+try { Invoke-WebRequest "https://blog.laomos.top/随便乱写/" -UseBasicParsing | Out-Null } catch {
+    $r = $_.Exception.Response
+    [int]$r.StatusCode
+}
+```
+
+> `html_handling` 保持默认的 `auto-trailing-slash` 即可：`foo/index.html` 用带斜杠的 URL 访问，
+> 和 Hugo 的输出结构天然匹配。
 
 ## 2.2 构建配置
 
