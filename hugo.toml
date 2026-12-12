@@ -27,7 +27,7 @@ defaultContentLanguage = "zh"
   mainSections = ["cpp"]
   [params.sidebar]
     emoji = "🧠"
-    subtitle = "整理了一些没用的玩应"
+    subtitle = "记录日常与学习"
   [params.article]
     math = true
     toc = false
@@ -52,7 +52,8 @@ defaultContentLanguage = "zh"
 # 侧边栏导航
 # icon 可用主题自带的图标名，见
 #   themes/hugo-theme-stack/assets/icons/
-# 这里用 home（首页）和 user（关于我）。
+# 这里用 home（首页）、user（关于我）、brand-github（GitHub 主页）。
+# 图标名对应 themes/hugo-theme-stack/assets/icons/*.svg 的文件名。
 # ------------------------------------------------------------
 [menu]
   [[menu.main]]
@@ -70,6 +71,16 @@ defaultContentLanguage = "zh"
     weight = 2
     [menu.main.params]
       icon = "user"
+
+  # GitHub 主页：外链，新标签页打开
+  [[menu.main]]
+    identifier = "github"
+    name = "GitHub"
+    url = "https://github.com/LaoMoQAQ"
+    weight = 3
+    [menu.main.params]
+      icon = "brand-github"
+      newTab = true
 
 [markup]
   [markup.highlight]

@@ -403,17 +403,12 @@
     /* 卡片网格：默认单列，540px 起两列，900px 起三列 */
     .about-grid {
         display: grid;
-        grid-template-columns: 1fr;
+        /* 用 auto-fit 而不是写死 2 列 / 3 列：
+           卡片数量会变（现在是 2 张），固定列数会在宽屏上留下一格空白。
+           auto-fit 会按可用宽度自动决定列数，并让现有卡片均分整行。 */
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
         gap: 12px;
         margin: 1.4em 0 2em;
-
-        @media (min-width: 540px) {
-            grid-template-columns: repeat(2, 1fr);
-        }
-
-        @media (min-width: 900px) {
-            grid-template-columns: repeat(3, 1fr);
-        }
     }
 
     .about-card {
