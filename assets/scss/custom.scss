@@ -367,9 +367,16 @@
     }
 }
 
-/* 正文：复用 .article-content 的排版，但顶部留白更大 */
+/* 正文：复用 .article-content 的排版，但顶部留白收窄一点 */
 .about-content {
     padding-top: 0.5rem;
+
+    /* 主题给 .article-content 留了 card-padding（36px）的上边距。
+       介绍页没有副标题后，标题和正文之间会空出一大块，这里收紧到 0.4rem。
+       选择器必须沿用 .article-page .main-article 前缀才能盖过主题规则。 */
+    .article-page .main-article & {
+        margin-top: 0.4rem;
+    }
 
     /* 正文里的链接用下划线标出来。
        主题的链接色 --accent-color 在浅色下是深灰，和正文颜色接近，

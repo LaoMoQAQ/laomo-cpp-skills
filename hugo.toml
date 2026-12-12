@@ -52,8 +52,11 @@ defaultContentLanguage = "zh"
 # 侧边栏导航
 # icon 可用主题自带的图标名，见
 #   themes/hugo-theme-stack/assets/icons/
-# 这里用 home（首页）、user（关于我）、brand-github（GitHub 主页）。
-# 图标名对应 themes/hugo-theme-stack/assets/icons/*.svg 的文件名。
+#   项目自己的 assets/icons/ 也能用（同名会覆盖主题的）
+#
+# 分两类：
+#   [menu.main]   —— 侧边栏的文字导航（文章 / 关与）
+#   [menu.social] —— 只显示图标的联系方式，渲染在副标题下面、导航上面
 # ------------------------------------------------------------
 [menu]
   [[menu.main]]
@@ -66,20 +69,30 @@ defaultContentLanguage = "zh"
 
   [[menu.main]]
     identifier = "about"
-    name = "关于我"
+    name = "关与"
     url = "/about/"
     weight = 2
     [menu.main.params]
       icon = "user"
 
-  # GitHub 主页：外链，新标签页打开
-  [[menu.main]]
+  # 联系方式：只有图标，悬停显示 title。
+  # 以后要加别的（邮箱、B 站…）照着复制一段，改 name / url / icon 即可。
+  [[menu.social]]
     identifier = "github"
     name = "GitHub"
     url = "https://github.com/LaoMoQAQ"
-    weight = 3
-    [menu.main.params]
+    weight = 1
+    [menu.social.params]
       icon = "brand-github"
+      newTab = true
+
+  [[menu.social]]
+    identifier = "telegram"
+    name = "Telegram"
+    url = "https://t.me/LaoMo_QAQ"
+    weight = 2
+    [menu.social.params]
+      icon = "brand-telegram"
       newTab = true
 
 [markup]
