@@ -2,7 +2,7 @@
 
 > 正式站点：<https://blog.laomos.top/>
 > 备用地址：<https://laomo-cpp-skills.laomo-qaq-qaq.workers.dev/>（绑定自定义域名后仍可访问）
-> 仓库：<https://github.com/LaoMoQAQ/blog>
+> 仓库：<https://github.com/LaoMoQAQ/laomo-cpp-skills>
 > 本文记录这套博客**是怎么搭起来、怎么构建、怎么上线**的，以及踩过的坑。
 
 ---
@@ -16,7 +16,7 @@ Hugo 生成静态站点 → 推到 GitHub `main` → Cloudflare Workers 自动�
    │  hugo server（本地预览）
    │  git commit / git push（走 Clash 代理 7890）
    ▼
-GitHub  LaoMoQAQ/blog  (main 分支)
+GitHub  LaoMoQAQ/laomo-cpp-skills  (main 分支)
    │  Cloudflare 监听 main 分支的 push
    ▼
 Cloudflare Workers 构建环境
@@ -131,7 +131,7 @@ Hugo 找主题的顺序是 `themes/<theme>/`，Cloudflare 构建时也要能拿�
 
 ```powershell
 # 首次克隆
-git clone --recurse-submodules https://github.com/LaoMoQAQ/blog.git
+git clone --recurse-submodules https://github.com/LaoMoQAQ/laomo-cpp-skills.git
 
 # 已经克隆过，补拉主题
 git submodule update --init --recursive

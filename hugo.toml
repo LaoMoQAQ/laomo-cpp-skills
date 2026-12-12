@@ -144,7 +144,7 @@ defaultContentLanguage = "zh"
   provider = "giscus"
 
   # [params.comments.giscus]
-  #   repo             = "LaoMoQAQ/blog"
+  #   repo             = "LaoMoQAQ/laomo-cpp-skills"
   #   repoID           = "R_kgDOVMX4EQ"   # 仓库 ID，已从 GitHub API 查到
   #   category         = "Comments"
   #   categoryID       = ""               # 去 giscus.app 生成后填这里
