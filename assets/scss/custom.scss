@@ -982,6 +982,12 @@ html {
     /* 整体比正文小一档 */
     font-size: 1.3rem;
 
+    /* 上下留白：主题的 .widget 没有内边距，toc-nav 的 ul 只有水平 1em，
+       首尾两项几乎贴着目录卡片的上下边。这里补一段内边距。
+       用 padding 而不是 margin，是因为这块区域要跟着滚动，padding 更稳。 */
+    padding-top: 0.7rem;
+    padding-bottom: 0.9rem;
+
     /* 主题只给 ol 去掉了列表标记，ordered = false 时生成的是 ul，
        会带出 • 和 ○ 的圆点。目录不需要这些符号，统一去掉。 */
     ul,
@@ -1075,6 +1081,10 @@ html {
      · 一圈极淡的描边，浅色背景上圆形边界更清楚
    ========================================================================== */
 .sidebar.left-sidebar .site-avatar {
+    /* 徽章默认 40px，压在 120px 头像上会盖住脸。收到 32px 更靠角落。 */
+    --emoji-size: 32px;
+    --emoji-font-size: 17px;
+
     .site-logo {
         object-fit: cover;
         /* 描边用半透明，亮暗两种模式都能用 */
