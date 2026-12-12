@@ -26,7 +26,13 @@ defaultContentLanguage = "zh"
 [params]
   mainSections = ["cpp"]
   [params.sidebar]
-    emoji = "🧠"
+    # 头像：图片放在 assets/ 下，这里写相对路径。
+    # 主题的 .site-logo 是 border-radius:100% + 100% 宽高，
+    # 所以 1:1 的图片正好铺满整个圆，圆的直径 = 图片宽度。
+    avatar = "img/avatar.jpg"
+    # 头像右下角的小徽章（表情）。有真实头像后它正好压在脸上，
+    # 所以留空。想恢复就填个 emoji。
+    emoji = ""
     subtitle = "记录日常与学习"
   [params.article]
     math = true

@@ -1062,3 +1062,28 @@ html {
         display: none;
     }
 }
+/* ==========================================================================
+   12. 侧边栏头像
+   --------------------------------------------------------------------------
+   图片放 assets/img/avatar.jpg（1:1 方形，480×480），
+   在 hugo.toml 里用 [params.sidebar] avatar = "img/avatar.jpg" 指定。
+
+   主题本身已经把 .site-logo 设成 width/height:100% + border-radius:100%，
+   所以方形图会正好铺满整个圆 —— 圆的直径 = 图片宽度，不需要额外裁剪。
+   这里只补两点：
+     · object-fit: cover，万一以后换成非方形的图也不会被拉变形
+     · 一圈极淡的描边，浅色背景上圆形边界更清楚
+   ========================================================================== */
+.sidebar.left-sidebar .site-avatar {
+    .site-logo {
+        object-fit: cover;
+        /* 描边用半透明，亮暗两种模式都能用 */
+        outline: 1px solid rgba(127, 127, 127, 0.18);
+        outline-offset: -1px;
+    }
+}
+
+/* 头像和下方站名之间的间距略收一点，避免左上角那块太散 */
+.sidebar.left-sidebar header {
+    gap: var(--spacing-md);
+}
