@@ -668,6 +668,17 @@ bash bin/update-prebuilt.sh
 
 站点原地址是 `laomo-cpp-skills.laomo-qaq-qaq.workers.dev`，后来绑定了自有域名 `blog.laomos.top`（域名在 Spaceship 购买，DNS 托管到 Cloudflare）。
 
+**当前状态：已上线**（2026-12-12 完成）。实测结果：
+
+| 检查项 | 结果 |
+| --- | --- |
+| NS | `chance.ns.cloudflare.com` / `ophelia.ns.cloudflare.com` |
+| `https://blog.laomos.top/` | HTTP 200，证书有效 |
+| canonical | `https://blog.laomos.top/cpp/dfs-order/` |
+| sitemap / RSS | 全部为 `blog.laomos.top` |
+| CSS / 字体 | HTTP 200，根相对路径正常加载 |
+| 旧地址 workers.dev | 仍可用，可作备用 |
+
 ### 两条地址的分工
 
 | 位置 | 作用 |
@@ -676,6 +687,43 @@ bash bin/update-prebuilt.sh
 | Cloudflare Workers 的自定义域名 | 决定哪个域名能访问到这个 Worker |
 
 两处都要配，缺一个就会出现「域名能打开但 canonical 还指向 workers.dev」这类不一致。
+
+### 三处容易填错的地方
+
+实测走完整个流程，这三个地方卡过：
+
+**1. 添加站点时只填根域名**
+
+```
+✓  laomos.top
+✗  blog.laomos.top      ← 会变成一个不存在的站点
+```
+
+博客地址是 `blog.laomos.top`，但**托管 DNS 的站点必须是根域 `laomos.top`**，子域是从它派生出来的。
+
+**2. 绑定自定义域名时只填子域名部分**
+
+Workers → 设置 → 域和路由 → 添加自定义域的弹窗里，输入框标签是「**子域名 (optional)**」，
+右侧会自动补上 `.laomos.top`：
+
+```
+✓  blog         →  合成 blog.laomos.top
+✗  blog.laomos.top  →  合成 blog.laomos.top.laomos.top
+```
+
+**3. 注册商的「停放页记录」要删掉**
+
+Cloudflare 扫描 DNS 时会导入注册商的停放页记录（本例是两条 A 记录，指向 `54.149.79.189` / `34.216.117.25`，
+打开是 Spaceship 的 `Parking Page`）。Worker 不需要 A 记录，这些要删掉，
+否则根域会显示停放页。
+
+### 待优化（不影响使用）
+
+- **HTTP 不自动跳 HTTPS**：实测 `http://blog.laomos.top/` 返回 200 而非 301。
+  建议在 Cloudflare → SSL/TLS → 边缘证书 → 打开「**始终使用 HTTPS**」。
+- **根域 `laomos.top` 目前无记录**：直接访问会解析失败。想让根域跳转到博客，
+  可在 Rules → Redirect Rules 里加一条 `laomos.top/*` → `https://blog.laomos.top/:suffix`（301）。
+  （不需要加 A 记录，Worker 没有固定 IP。）
 
 ### 为什么改 baseURL 不会把站搞坏
 
