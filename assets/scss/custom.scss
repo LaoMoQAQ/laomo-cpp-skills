@@ -931,3 +931,109 @@ html {
 
 
 
+
+/* ==========================================================================
+   11. 文章页右侧目录（TOC）
+   --------------------------------------------------------------------------
+   配置在 hugo.toml：
+     [params.article] toc = true
+     [params.widgets] page = [{ type = "toc" }]
+     [markup.tableOfContents] startLevel = 2 / endLevel = 4 / ordered = true
+
+   主题的目录样式偏粗偏大（继承 16px 的正文尺寸），和本站在 15px 正文、
+   紧凑卡片上建立的节奏不搭。这里按「标题层级越深、字号越小、颜色越淡」重排。
+   ========================================================================== */
+
+/* ---------- 11.1 三栏容器宽度 ---------- */
+/* 主题 extended 的上限是 1024 / 1280 / 1536，1440 视口下会几乎顶满窗口。
+   这里收窄到和 compact 相近的尺度，同时给右侧目录留出固定位置。 */
+.container.extended {
+    @media (min-width: 768px) {
+        max-width: 900px;
+    }
+
+    @media (min-width: 1024px) {
+        max-width: 1120px;
+        --left-sidebar-max-width: 20%;
+        --right-sidebar-max-width: 26%;
+    }
+
+    @media (min-width: 1280px) {
+        max-width: 1300px;
+        --left-sidebar-max-width: 18%;
+        --right-sidebar-max-width: 22%;
+    }
+}
+
+/* ---------- 11.2 目录排版 ---------- */
+.widget--toc .toc-nav {
+    /* 整体比正文小一档 */
+    font-size: 1.3rem;
+
+    /* 主题只给 ol 去掉了列表标记，ordered = false 时生成的是 ul，
+       会带出 • 和 ○ 的圆点。目录不需要这些符号，统一去掉。 */
+    ul,
+    ol {
+        list-style: none;
+    }
+
+    a {
+        color: var(--card-text-color-secondary);
+        line-height: 1.55;
+        transition: color 0.15s ease;
+        /* 去掉主题可能带来的下划线/块状背景 */
+        text-decoration: none;
+    }
+
+    a:hover {
+        color: var(--accent-color);
+    }
+
+    /* 一级（##）：最重，作为章节分组 */
+    &>ol>li>a,
+    &>ul>li>a {
+        font-size: 1.35rem;
+        font-weight: 600;
+        color: var(--card-text-color-main);
+    }
+
+    /* 二级（###）：常规字号 */
+    &>ol>li>ol>li>a,
+    &>ul>li>ul>li>a {
+        font-size: 1.25rem;
+    }
+
+    /* 三级（####）：最小、最淡，避免目录比正文还抢眼 */
+    &>ol>li>ol>li>ol>li>a,
+    &>ul>li>ul>li>ul>li>a {
+        font-size: 1.18rem;
+        color: var(--card-text-color-tertiary);
+    }
+
+    /* 行距收紧：主题默认每项上下留 15px，目录会拖得很长 */
+    li {
+        margin: 0.32em 0 0.32em var(--spacing-sm);
+        padding: 0.1em 0;
+    }
+
+    /* 当前阅读位置：用强调色 + 加粗标示（主题自带的左边框保留） */
+    li.active-class>a {
+        color: var(--accent-color);
+        font-weight: 600;
+    }
+}
+
+/* 目录标题（# 目录）也收一档，和右侧栏字体协调。
+   注意 .widget-title 是 .widget--toc 的兄弟节点，不在它内部，所以不能写
+   .widget--toc .widget-title。 */
+.widget .widget-title.section-title {
+    font-size: 1.4rem;
+    letter-spacing: 0.02em;
+}
+
+/* 右侧栏在太窄的屏幕上会挤，主题在 lg 以下本来就隐藏，这里补一个中间阈值 */
+@media (max-width: 1023px) {
+    .container.extended .right-sidebar {
+        display: none;
+    }
+}

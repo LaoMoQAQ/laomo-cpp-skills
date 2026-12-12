@@ -30,11 +30,17 @@ defaultContentLanguage = "zh"
     subtitle = "记录日常与学习"
   [params.article]
     math = true
-    toc = false
+    # 文章页右侧显示目录（Table of Contents）
+    toc = true
     # 在首页/分类页的文章卡片上也显示标签（主题默认 false）。
     # 标签样式已在 custom.scss 第 10.2 节改成克制的胶囊，不会太抢眼。
     [params.article.list]
       showTags = true
+
+  # 文章页右侧栏的 widget。带上 toc 后，文章页容器会切成三栏（见 layouts/baseof.html）
+  [params.widgets]
+    homepage = []
+    page = [{ type = "toc" }]
   # 侧边栏头像（留空则不显示）。想加就把图片放到 assets/ 下再填相对路径。
   [params.dateFormat]
     published = ":date_long"
@@ -69,7 +75,7 @@ defaultContentLanguage = "zh"
 
   [[menu.main]]
     identifier = "about"
-    name = "关与"
+    name = "关于"
     url = "/about/"
     weight = 2
     [menu.main.params]
@@ -100,6 +106,19 @@ defaultContentLanguage = "zh"
     noClasses = false
     style = "dracula"
     lineNos = true
+
+  # 目录取哪些标题。
+  # ★ 键名是 tableOfContents，不是 toc —— 写成 [markup.toc] 会被静默忽略，
+  #   结果就是保持默认的 2~3 级、无编号，很容易让人以为配置没生效。
+  #   startLevel = 2  -> 从 ## 开始（## 就是正文里的「一、基础」这种大标题）
+  #   endLevel   = 4  -> 取到 ####，即 ## / ### / #### 三级
+  #   ordered = false -> 生成 <ul>，不加额外编号。
+  #     文章标题本身已经写了「一、」「1.1」这类序号，主题的 ol 计数器
+  #     会再补一层「1.」「1.1.」，变成「1. 一、先把树拍平」这种重复编号。
+  [markup.tableOfContents]
+    startLevel = 2
+    endLevel = 4
+    ordered = false
 
   # Goldmark 默认会丢弃 Markdown 里写的原始 HTML（<div>、<span> 等），
   # 只留一个 "Raw HTML omitted" 警告。个人介绍页需要少量标签做排版，

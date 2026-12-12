@@ -1,0 +1,48 @@
+{{/*
+  覆盖主题的 baseof.html
+  ===========================================================================
+  只改一处：容器宽窄（compact / extended）的判断依据。
+
+  主题原版：
+      {{- $hasWidget := false -}}
+      {{- range .Site.Params.widgets -}}
+          {{- if gt (len .) 0 -}}{{- $hasWidget = true -}}{{- end -}}
+      {{- end -}}
+
+  这段是**全局**判断：只要任一 scope 配置了 widget（比如给文章页配了目录），
+  全站容器都会变成 extended（三栏布局），首页、标签页也跟着变宽。
+
+  实际上需要宽容器（给右侧目录留位置）的只有文章页。
+  所以改成读页面自己算出来的 hasWidget 标记：
+
+    · 文章页：single.html 的 body-class 块里会
+      .Scratch.Set "hasWidget" (or $HasWidgetNotTOC ...)，有目录时为 true
+    · 首页 / 列表页 / 关于页 / 404：不设置该标记，保持 compact
+
+  body-class 块在 <body> 属性求值时执行，早于下面的容器判断，所以取值是可靠的。
+*/}}
+<!DOCTYPE html>
+<html lang="{{ .Site.Language.Locale }}" dir="{{ default `ltr` .Language.Direction }}">
+    <head>
+        {{- partial "head/head.html" . -}}
+        {{- block "head" . -}}{{ end }}
+    </head>
+    <body class="{{ block `body-class` . }}{{ end }}">
+        {{- partial "head/colorScheme" . -}}
+
+        {{- $hasWidget := false -}}
+        {{- with .Scratch.Get "hasWidget" -}}
+            {{- $hasWidget = true -}}
+        {{- end -}}
+        <div class="container main-container flex on-phone--column {{ if $hasWidget }}extended{{ else }}compact{{ end }}">
+            {{- block "left-sidebar" . -}}
+                {{ partial "sidebar/left.html" . }}
+            {{- end -}}
+            {{- block "right-sidebar" . -}}{{ end }}
+            <main class="main full-width">
+                {{- block "main" . }}{{- end }}
+            </main>
+        </div>
+        {{ partial "footer/include.html" . }}
+    </body>
+</html>

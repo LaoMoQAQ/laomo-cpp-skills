@@ -1,5 +1,5 @@
 ---
-title: "关与"
+title: "关于"
 date: 2026-12-06
 layout: "about"
 readingTime: false

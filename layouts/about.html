@@ -39,4 +39,7 @@
             {{ .Content }}
         </section>
     </article>
+
+    {{/* 和其它页面保持一致，页脚（版权 / 构建信息 / 运行时长）每个页面都有 */}}
+    {{ partialCached "footer/footer" . }}
 {{ end }}
