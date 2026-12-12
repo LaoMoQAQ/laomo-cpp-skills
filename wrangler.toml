@@ -1,4 +1,16 @@
 name = "laomo-cpp-skills"
+# 兼容日期保持较旧值：assets 相关选项不依赖新日期。
+# （导航请求绕过 Worker 的优化需要 2025-04-01，本站没有 Worker 脚本，用不到。）
 compatibility_date = "2024-04-05"
+
 [assets]
 directory = "./public"
+
+# 让 404 走我们自己的 404.html。
+#
+# 默认值是 "none"：请求匹配不到文件时，Workers 返回一个**空响应体**的 404
+# （实测线上就是 0 字节）。Hugo 生成的 public/404.html 根本不会被使用。
+#
+# 设为 "404-page" 后：匹配不到时，Workers 会把请求重写到最近的 404.html，
+# 并返回 404 状态码。模板见 layouts/404.html。
+not_found_handling = "404-page"
