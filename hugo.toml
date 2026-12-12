@@ -40,6 +40,14 @@ defaultContentLanguage = "zh"
     published = ":date_long"
     lastUpdated = ":date_long"
 
+  # 页脚里的「本站已运行」起点。
+  # 取博客首次提交的时间（git log --reverse 第一条）：
+  #   46d6363  2026-10-16 22:21:31 +0800  init blog
+  # 前端会实时算出 天/时/分/秒，秒级刷新。
+  [params.footer]
+    since = 2026
+    startDate = "2026-10-16T22:21:31+08:00"
+
 # ------------------------------------------------------------
 # 侧边栏导航
 # icon 可用主题自带的图标名，见

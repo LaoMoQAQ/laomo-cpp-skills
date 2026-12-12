@@ -1,0 +1,66 @@
+{{/*
+  覆盖主题的 footer/footer.html
+  ===========================================================================
+  相对主题原版只加了一块：站点运行时长。
+
+  起点取博客首次提交的时间（2026-10-16 22:21:31 +0800），
+  在 hugo.toml 的 [params.footer] startDate 里配置，方便以后改。
+
+  时长的计算放在客户端：服务端只输出一个起始时间戳字符串，
+  前端每秒算一次差值。这样不用每次访问都重新构建，
+  也对缓存友好（页面内容与时间无关）。
+*/}}
+{{- $ThemeVersion := "4.0.3" -}}
+{{- $startDate := .Site.Params.footer.startDate | default "2026-10-16T22:21:31+08:00" -}}
+<footer class="site-footer">
+    <section class="copyright">
+        &copy; 
+        {{ if and (.Site.Params.footer.since) (ne .Site.Params.footer.since (int (now.Format "2006"))) }}
+            {{ .Site.Params.footer.since }} - 
+        {{ end }}
+        {{ now.Format "2006" }} {{ default .Site.Title .Site.Copyright }}
+    </section>
+    
+    <section class="powerby">
+        {{ with .Site.Params.footer.customText }}
+            {{ . | safeHTML }} <br/>
+        {{ end }}
+
+        {{- $Generator := `<a href="https://gohugo.io/" target="_blank" rel="noopener">Hugo</a>` -}}
+        {{- $Theme := printf `<b><a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener" data-version="%s">Stack</a></b>` $ThemeVersion -}}
+        {{- $DesignedBy := `<a href="https://jimmycai.com" target="_blank" rel="noopener">Jimmy</a>` -}}
+
+        {{ T "footer.builtWith" (dict "Generator" $Generator) | safeHTML }} <br />
+        {{ T "footer.designedBy" (dict "Theme" $Theme "DesignedBy" $DesignedBy) | safeHTML }}
+    </section>
+
+    <section class="running-time">
+        本站已运行
+        <span class="running-time-value" id="site-runtime" data-start="{{ $startDate }}">…</span>
+    </section>
+</footer>
+
+<script>
+    (function () {
+        var el = document.getElementById("site-runtime");
+        if (!el) return;
+
+        var start = Date.parse(el.getAttribute("data-start"));
+        if (isNaN(start)) { el.textContent = "—"; return; }
+
+        function pad(n) { return n < 10 ? "0" + n : String(n); }
+
+        function update() {
+            var diff = Math.max(0, Date.now() - start);
+            var t = Math.floor(diff / 1000);
+            var d = Math.floor(t / 86400);
+            var h = Math.floor((t % 86400) / 3600);
+            var m = Math.floor((t % 3600) / 60);
+            var s = t % 60;
+            el.textContent = d + "天" + pad(h) + "时" + pad(m) + "分" + pad(s) + "秒";
+        }
+
+        update();
+        setInterval(update, 1000);
+    })();
+</script>

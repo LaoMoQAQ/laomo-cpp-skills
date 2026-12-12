@@ -202,15 +202,11 @@
    中文一行超过约 40 字就难跟行。原来卡片 952px、正文 17.5px，
    一行能塞 50+ 字，读起来费劲。
 
-   【整体偏置】
-   .container 是 margin:auto 居中的。屏幕越宽，容器两侧空白越多，
-   而卡片又只占容器右侧一部分（左边是固定宽度侧边栏），
-   于是视觉重心明显偏右：1920px 下卡片右侧空 385px，2500px 下空 689px。
-   越宽越明显，看起来像"内容没铺开"。
-
-   处理：屏幕够宽时给容器一点负的左侧外边距，把整块内容左移。
-   左移量随宽度分档增长，但始终保留至少约 24px 的左侧呼吸位，
-   不会贴到窗口边缘。右侧多出来的空白就当是留白，本来也需要。
+   【关于居中】
+   这里一度在宽屏上给容器加过负的 margin-left，把整块内容左移，
+   目的是减少卡片右侧的空白。但实测代价是整页看起来"不居中"：
+   1919px 下内容块比视口中心偏左 119px，2560px 下偏左 320px。
+   后来去掉了这个偏置，改回正常居中——整页居中比"右侧少留白"更重要。
    ========================================================================== */
 .container.compact {
     @media (min-width: 768px) {
@@ -227,28 +223,6 @@
 
     @media (min-width: 1536px) {
         max-width: 1180px;
-    }
-
-    /* 宽屏左移。
-       容器宽 1180px 且居中时，左边距 = (100vw - 1180px) / 2。
-       把它减掉一个"偏置量"，内容整体就左移，视觉重心回到左边。
-       偏置量始终小于左边距，所以不会把内容推出左边缘。
-       注意：这里不能用 max()，libsass 不认这个函数会直接丢弃整条声明。 */
-    @media (min-width: 1440px) {
-        margin-left: calc((100vw - 1180px) / 2 - 48px);
-        margin-right: auto;
-    }
-
-    @media (min-width: 1600px) {
-        margin-left: calc((100vw - 1180px) / 2 - 120px);
-    }
-
-    @media (min-width: 1920px) {
-        margin-left: calc((100vw - 1180px) / 2 - 220px);
-    }
-
-    @media (min-width: 2400px) {
-        margin-left: calc((100vw - 1180px) / 2 - 320px);
     }
 }
 
@@ -723,6 +697,20 @@ footer.site-footer {
                 color: var(--accent-color);
             }
         }
+    }
+
+    /* 站点运行时长：比构建信息再轻一档 */
+    .running-time {
+        margin-top: var(--spacing-sm);
+        font-size: 1.2rem;
+        color: var(--card-text-color-tertiary);
+        opacity: 0.9;
+    }
+
+    .running-time-value {
+        /* 等宽数字，避免秒数跳动时整行宽度抖动 */
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.02em;
     }
 }
 
