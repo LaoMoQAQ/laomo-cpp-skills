@@ -33,5 +33,5 @@ comments: false
     基于 <a href="https://github.com/gohugoio/hugo" target="_blank" rel="noopener">Hugo</a> 生成，
     主题为 <a href="https://github.com/CaiJimmy/hugo-theme-stack" target="_blank" rel="noopener">Stack</a>，
     样式与排版等细节详见
-    <a href="https://github.com/LaoMoQAQ/laomo-cpp-skills/blob/main/docs/IMPLEMENTATION.md" target="_blank" rel="noopener">实现说明</a>。
+    <a href="https://github.com/LaoMoQAQ/blog/blob/main/docs/IMPLEMENTATION.md" target="_blank" rel="noopener">实现说明</a>。
 </p>

@@ -49,8 +49,8 @@
 
 ```bash
 # 克隆（submodule 必须带上）
-git clone --recurse-submodules https://github.com/LaoMoQAQ/laomo-cpp-skills.git
-cd laomo-cpp-skills
+git clone --recurse-submodules https://github.com/LaoMoQAQ/blog.git
+cd blog
 
 # 预览
 hugo server -D
