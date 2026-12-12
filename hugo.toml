@@ -31,6 +31,10 @@ defaultContentLanguage = "zh"
   [params.article]
     math = true
     toc = false
+    # 在首页/分类页的文章卡片上也显示标签（主题默认 false）。
+    # 标签样式已在 custom.scss 第 10.2 节改成克制的胶囊，不会太抢眼。
+    [params.article.list]
+      showTags = true
   # 侧边栏头像（留空则不显示）。想加就把图片放到 assets/ 下再填相对路径。
   [params.dateFormat]
     published = ":date_long"

@@ -1,7 +1,10 @@
 {{/*
   覆盖主题的 article-list/compact.html
   ===========================================================================
-  只改一处：日期格式。
+  只改两处：
+  1. 日期格式（详见下）
+  2. 给 .article-details 追加 --row 类，让标题靠左、日期/数量靠右
+     （原版是上下堆叠，日期挤在标题下方，标签页里显得很松散）
 
   原版：
       {{- .Date | time.Format .Site.Params.dateFormat.published -}}
@@ -15,7 +18,7 @@
 */}}
 <article>
     <a href="{{ .RelPermalink }}">
-        <div class="article-details">
+        <div class="article-details article-details--row">
             <h2 class="article-title">
                 {{- .Title -}}
             </h2>

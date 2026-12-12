@@ -1,0 +1,25 @@
+{{/*
+  覆盖主题的 404 页面
+  ===========================================================================
+  主题原版只有一个「404 错误 / 页面不存在」的小卡片，
+  而且它的搜索表单依赖一个不存在的搜索页，最终页面上几乎什么都没有。
+
+  这里改成：大号 404 数字 + 一句解释 + 两个出口（首页 / 全部标签）。
+  样式在 custom.scss 第 10.6 节。
+*/}}
+
+{{ define "main" }}
+    <div class="not-found">
+        <div class="not-found-code">404</div>
+        <h1 class="not-found-title">{{ T "notFound.subtitle" }}</h1>
+        <p class="not-found-text">
+            这个地址没有对应页面。可能是链接拼错了，或者文章被改名、移动过。
+        </p>
+        <div class="not-found-actions">
+            <a class="not-found-btn" href="{{ .Site.Home.RelPermalink }}">返回首页</a>
+            <a class="not-found-btn ghost" href="{{ "/tags/" | relURL }}">浏览全部标签</a>
+        </div>
+    </div>
+
+    {{ partialCached "footer/footer" . }}
+{{ end }}

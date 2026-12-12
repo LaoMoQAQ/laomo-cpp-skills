@@ -1,0 +1,116 @@
+{{/*
+  覆盖主题的 list.html（分类页 / 标签页 / 标签详情页共用）
+  ===========================================================================
+  只改页头那一小块，其余与主题完全一致。
+
+  原版：
+      <h3 class="section-title">
+          {{ if eq .Parent (.GetPage "/") }}{{ T "list.section" }}{{ else }}{{ .Parent.Title }}{{ end }}
+      </h3>
+  对 /tags/ 这类页面，.Parent 就是首页，于是顶部会显示「章节」——
+  但这是一个标签页，写「章节」语义是错的。
+
+  另外两个小调整：
+    · 标签页的数量文案改成「N 个标签」，比「N 个页面」准确
+    · 分类页同理显示「N 个分类」
+*/}}
+{{ define "main" }}
+    {{- $isTaxonomy := in .Kind "taxonomy" -}}
+    {{- $isTerm := eq .Kind "term" -}}
+    {{- $parent := .Parent -}}
+    {{- $parentIsHome := eq $parent (.GetPage "/") -}}
+
+    {{- /* 顶部小标签什么时候显示：
+         · 标签/分类的详情页（/tags/c++/）显示父级名，如「标签」—— 有上下文价值
+         · 普通分类页（/cpp/）和标签总表（/tags/）不显示 ——
+           下面的卡片已经有大标题，再写「章节」是重复的信息
+    */ -}}
+    {{- $showSectionLabel := and (not $isTaxonomy) (or $isTerm (not $parentIsHome)) -}}
+
+    <header>
+        {{- if $showSectionLabel }}
+        <h3 class="section-title">
+            {{ if $parentIsHome }}
+                {{ T "list.section" }}
+            {{ else }}
+                {{ $parent.Title }}
+            {{ end }}
+        </h3>
+        {{- end }}
+
+        <div class="section-card">
+            <div class="section-details">
+                <h3 class="section-count">
+                    {{- if $isTaxonomy -}}
+                        {{- if eq .Data.Plural "tags" }}共 {{ len .Pages }} 个标签
+                        {{- else if eq .Data.Plural "categories" }}共 {{ len .Pages }} 个分类
+                        {{- else }}{{ T "list.page" (len .Pages) }}{{ end -}}
+                    {{- else -}}
+                        {{ T "list.page" (len .Pages) }}
+                    {{- end -}}
+                </h3>
+                <h1 class="section-term">{{ .Title }}</h1>
+                {{ with .Params.description }}
+                    <h2 class="section-description">{{ . }}</h2>
+                {{ end }}
+            </div>
+    
+            {{- $image := partial "helper/image" (dict "Image" .Params.image "Resources" .Resources "Context" .) -}}
+            {{ if $image }}
+                <div class="section-image">
+                    {{ partial "helper/thumbnail-image" (dict 
+                        "Resource" $image.Resource
+                        "Width" 60
+                        "Height" 60
+                        "Resize" .Site.Params.ImageProcessing.Thumbnail.Enabled
+                        "Attributes" (dict
+                            "src" $image.Permalink
+                            "alt" .Title
+                            "loading" "lazy"
+                            "width" $image.Width
+                            "height" $image.Height
+                        )
+                    ) }}
+                </div>
+            {{ end }}
+        </div>
+    </header>
+
+    {{- $pages := partial "helper/pages.html" . -}}
+    {{- $subsections := .Sections -}}
+    
+    {{- if and (eq (len $pages) (len $subsections)) (eq $pages $subsections) -}}
+        {{- $subsections = slice -}}
+    {{- end -}}
+
+    {{- with $subsections -}}
+        <aside>
+            <h2 class="section-title">{{ T "list.subsection" (len $subsections) }}</h2>
+            <div class="subsection-list">
+                <div class="article-list--tile">
+                    {{ range . }}
+                        {{ partial "article-list/tile" . }}
+                    {{ end }}
+                </div>
+            </div>
+        </aside>
+    {{- end -}}
+    
+    {{/* List only pages that are not a subsection */}}
+    {{ $paginator := partial "helper/paginator.html" . }}
+    {{ with $paginator }}
+        <section class="article-list--compact">
+            {{ range .Pages }}
+                {{ partial "article-list/compact" . }}
+            {{ end }}
+        </section>
+    {{ end }}
+
+    {{- partial "pagination.html" . -}}
+
+    {{ partialCached "footer/footer" . }}
+{{ end }}
+
+{{ define "right-sidebar" }}
+    {{ partial "sidebar/right.html" (dict "Context" . "Scope" "homepage") }}
+{{ end }}

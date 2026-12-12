@@ -581,4 +581,363 @@
     }
 }
 
+/* ==========================================================================
+   10. 界面质感：列表卡片 / 标签 / 页脚 / 细节
+   --------------------------------------------------------------------------
+   目标：保持极简干净的基调，只提升质感，不改变版式性格。
+
+   原来几个问题：
+     · 卡片间距 40px，两篇文章之间空得像是两个独立区块
+     · 卡片是纯白方块，靠主题默认阴影，层次偏平
+     · 标题 2.2~2.4rem 偏大，和描述字号拉不开
+     · 标签默认是实心强调色方块，视觉上很重
+     · 页脚悬在内容下方，下面留着一截空白
+   ========================================================================== */
+
+/* ---------- 10.1 列表：聚拢、圆角、轻描边、hover 微浮 ---------- */
+.article-list {
+    /* 40px -> 22px：多篇文章时更像一组，而不是散落的块 */
+    gap: 22px;
+
+    article {
+        border-radius: 12px;
+        /* 极淡描边：比纯阴影更能界定卡片边界，又不会显得脏 */
+        border: 1px solid rgba(0, 0, 0, 0.045);
+        box-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.04),
+            0 4px 12px rgba(0, 0, 0, 0.03);
+        transition:
+            transform 0.25s ease,
+            box-shadow 0.25s ease,
+            border-color 0.25s ease;
+
+        &:hover {
+            /* 轻微上浮，比单纯加深阴影更有回应感 */
+            transform: translateY(-2px);
+            border-color: rgba(0, 0, 0, 0.08);
+            box-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.06),
+                0 12px 28px rgba(0, 0, 0, 0.08);
+        }
+    }
+
+    /* 内边距和内部间距略微收紧，信息更聚 */
+    article .article-details {
+        padding: 24px 26px;
+        gap: 10px;
+    }
+
+    /* 标题降一档，和描述、元信息形成更清楚的三级层次 */
+    .article-title {
+        font-size: 2rem;
+        line-height: 1.4;
+        letter-spacing: -0.01em;
+    }
+
+    .article-subtitle {
+        font-size: 1.45rem;
+        line-height: 1.6;
+    }
+}
+
+/* 深色模式：描边改白、阴影加重，否则卡片会糊在背景里 */
+[data-scheme="dark"] {
+    .article-list article {
+        border-color: rgba(255, 255, 255, 0.07);
+        box-shadow:
+            0 1px 2px rgba(0, 0, 0, 0.3),
+            0 4px 12px rgba(0, 0, 0, 0.2);
+
+        &:hover {
+            border-color: rgba(255, 255, 255, 0.12);
+            box-shadow:
+                0 2px 6px rgba(0, 0, 0, 0.35),
+                0 12px 28px rgba(0, 0, 0, 0.3);
+        }
+    }
+}
+
+/* ---------- 10.2 标签：改成克制的胶囊，不再用实心色块 ---------- */
+/* 主题默认给标签上了整块强调色背景，一篇文章挂 4 个标签会非常抢眼。
+   这里统一改成「透明底 + 细边框」的胶囊，hover 时才用强调色。 */
+.article-tags a,
+.article-category a {
+    background-color: transparent !important;
+    color: var(--card-text-color-secondary) !important;
+    border: 1px solid var(--card-separator-color);
+    border-radius: 999px;
+    padding: 2px 10px;
+    font-size: 1.2rem;
+    line-height: 1.7;
+    transition:
+        color 0.2s ease,
+        border-color 0.2s ease,
+        background-color 0.2s ease;
+
+    &:hover {
+        color: var(--accent-color) !important;
+        border-color: var(--accent-color);
+        background-color: transparent;
+    }
+}
+
+/* ---------- 10.3 页脚：贴底、居中、收轻 ---------- */
+/* 让正文列撑满容器高度，页脚用 margin-top:auto 推到底部，
+   避免「页脚悬在半空、下面一截空白」的观感。 */
+main.main {
+    align-self: stretch;
+}
+
+.site-footer {
+    margin-top: auto;
+}
+
+footer.site-footer {
+    /* 主题默认在顶部画一条 50x3 的深色短杠，偏重；改细一点、用强调色 */
+    &:before {
+        width: 36px;
+        height: 2px;
+        background: var(--accent-color);
+        opacity: 0.55;
+        margin: 0 auto var(--spacing-md);
+    }
+
+    padding-top: var(--spacing-xl);
+    /* 主题给了 40px 底部内边距，和容器的 --main-bottom-padding(72px) 会叠加，
+       导致页脚离窗口底边空出一大截。这里清零，底部留白统一由容器控制。 */
+    padding-bottom: 0;
+    text-align: center;
+
+    .copyright {
+        color: var(--card-text-color-secondary);
+        font-weight: 600;
+    }
+
+    .powerby {
+        color: var(--card-text-color-tertiary);
+
+        a {
+            color: var(--card-text-color-tertiary);
+
+            &:hover {
+                color: var(--accent-color);
+            }
+        }
+    }
+}
+
+/* ---------- 10.4 细节：选中色、滚动条、焦点环、图片 ---------- */
+/* 选中文字的底色：默认的蓝色太亮，用强调色的淡版本 */
+::selection {
+    background-color: rgba(127, 127, 127, 0.28);
+    color: inherit;
+}
+
+/* 细滚动条：Windows 默认滚动条在浅色背景上很突兀 */
+html {
+    scrollbar-width: thin;
+    scrollbar-color: var(--card-separator-color) transparent;
+}
+
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--card-separator-color);
+    border-radius: 999px;
+    border: 3px solid transparent;
+    background-clip: content-box;
+
+    &:hover {
+        background-color: var(--card-text-color-tertiary);
+        background-clip: content-box;
+    }
+}
+
+/* 键盘焦点：只在用键盘时显示轮廓，鼠标点击不显示 */
+:focus-visible {
+    outline: 2px solid var(--accent-color);
+    outline-offset: 2px;
+    border-radius: 4px;
+}
+
+/* 正文图片：圆角 + 轻阴影，和卡片风格统一 */
+.article-content img {
+    border-radius: 8px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+}
+
+/* ---------- 10.5 正文小元素：引用、表格、kbd ---------- */
+/* 引用块：左侧竖线用强调色，底色极淡，比主题的灰块更清爽 */
+.article-content blockquote {
+    border-inline-start: 3px solid var(--accent-color);
+    background-color: rgba(127, 127, 127, 0.07);
+    border-radius: 0 6px 6px 0;
+    color: var(--card-text-color-secondary);
+}
+
+/* 表格：表头加淡底、行悬停高亮，长表格更好读 */
+.article-content > .table-wrapper table thead th,
+.article-content > table thead th {
+    background-color: rgba(127, 127, 127, 0.08);
+    font-weight: 600;
+}
+
+.article-content > .table-wrapper tbody tr:hover,
+.article-content > table tbody tr:hover {
+    background-color: rgba(127, 127, 127, 0.06);
+}
+
+/* kbd 键帽：加一点底和阴影，更像按键 */
+.article-content kbd {
+    background-color: var(--body-background);
+    box-shadow: 0 1px 0 var(--kbd-border-color);
+    padding: 2px 6px;
+    font-size: 0.85em;
+}
+
+/* ---------- 10.6 404 页面 ---------- */
+/* 模板：layouts/404.html */
+.not-found {
+    background: var(--card-background);
+    border-radius: 12px;
+    border: 1px solid rgba(0, 0, 0, 0.045);
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.04),
+        0 4px 12px rgba(0, 0, 0, 0.03);
+    padding: 64px var(--card-padding);
+    text-align: center;
+}
+
+[data-scheme="dark"] .not-found {
+    border-color: rgba(255, 255, 255, 0.07);
+    box-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.3),
+        0 4px 12px rgba(0, 0, 0, 0.2);
+}
+
+/* 大号数字：用水印感的淡色，不抢标题 */
+.not-found-code {
+    font-family: var(--code-font-family);
+    font-size: 6rem;
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: var(--accent-color);
+    opacity: 0.16;
+    user-select: none;
+
+    @media (min-width: 768px) {
+        font-size: 7.2rem;
+    }
+}
+
+.not-found-title {
+    margin: 1rem 0 0.6rem;
+    font-size: 2rem;
+    color: var(--card-text-color-main);
+}
+
+.not-found-text {
+    margin: 0 auto 1.8rem;
+    max-width: 32em;
+    font-size: 1.4rem;
+    line-height: 1.8;
+    color: var(--card-text-color-secondary);
+}
+
+.not-found-actions {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.not-found-btn {
+    display: inline-block;
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 1.35rem;
+    color: var(--accent-color-text);
+    background-color: var(--accent-color);
+    transition:
+        background-color 0.2s ease,
+        color 0.2s ease,
+        border-color 0.2s ease;
+
+    &:hover {
+        background-color: var(--accent-color-darker);
+        color: var(--accent-color-text);
+    }
+
+    &.ghost {
+        background-color: transparent;
+        color: var(--card-text-color-secondary);
+        border: 1px solid var(--card-separator-color);
+
+        &:hover {
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+            background-color: transparent;
+        }
+    }
+}
+
+/* ---------- 10.7 紧凑列表（标签页 / 归档用）收紧 ---------- */
+/* 主题默认每行 25px 内边距 + 50px 最小高度，标签页只有几个词却占很高 */
+.article-list--compact {
+    article > a {
+        padding: 14px 20px;
+        transition: background-color 0.15s ease;
+
+        /* 行悬停时轻微变色，指明可点 */
+        &:hover {
+            background-color: rgba(127, 127, 127, 0.05);
+        }
+    }
+
+    article .article-details {
+        min-height: 0;
+        gap: 4px;
+    }
+
+    /* 标题靠左、日期或数量靠右，一行读完，不再上下堆叠 */
+    article .article-details--row {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+    }
+
+    article .article-title {
+        margin: 0;
+        font-size: 1.5rem;
+        font-weight: 600;
+    }
+
+    article .article-meta {
+        flex: 0 0 auto;
+        margin: 0;
+        gap: 0;
+    }
+
+    article .article-description {
+        font-size: 1.2rem;
+        color: var(--card-text-color-tertiary);
+        white-space: nowrap;
+    }
+
+    /* 深色模式下悬停底色反过来 */
+    [data-scheme="dark"] article > a:hover {
+        background-color: rgba(255, 255, 255, 0.04);
+    }
+}
+
+
 
