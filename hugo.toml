@@ -106,6 +106,15 @@ defaultContentLanguage = "zh"
       icon = "brand-telegram"
       newTab = true
 
+  [[menu.social]]
+    identifier = "wikipedia"
+    name = "Wikipedia"
+    url = "https://zh.wikipedia.org/wiki/User:LaoMo_QAQ"
+    weight = 3
+    [menu.social.params]
+      icon = "brand-wikipedia"
+      newTab = true
+
 [markup]
   [markup.highlight]
     noClasses = false
